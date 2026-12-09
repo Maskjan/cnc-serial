@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CNC / 3D Serial Controller</title>
+<meta name="claude:search" content="Web page for previewing and simulating CNC G-code (.nc, .tap, .gcode) in 3D, including 4-axis rotary A-axis jobs, with play, scrub and speed controls. The same page, downloaded and opened in Chrome or Edge, connects to GRBL, FluidNC or Marlin machines over USB serial. Similar to a G-code viewer or CNC sender.">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1e24;--mut:#666d7a;--bd:#d9dce2;--ac:#0a6cff;--ok:#12805c;--bad:#c62828;--wr:#b26a00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1b1e24;--tx:#e8eaee;--mut:#9aa2b0;--bd:#2d323b;--ac:#4d94ff;--ok:#3ecf9b;--bad:#ff6b6b;--wr:#f0b04a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1b1e24;--tx:#e8eaee;--mut:#9aa2b0;--bd:#2d323b;--ac:#4d94ff;--ok:#3ecf9b;--bad:#ff6b6b;--wr:#f0b04a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Noto Sans Thai",Sarabun,sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+main>*,.card>*{min-width:0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+h1{font-size:18px;margin:0}h2{font-size:13px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select,input{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;min-height:42px}
+button{cursor:pointer;touch-action:manipulation}button:active{filter:brightness(.9)}
+button:disabled{opacity:.4}
+.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.bad{background:var(--bad);color:#fff;border-color:var(--bad);font-weight:700}
+input[type=number]{width:90px}
+.badge{padding:2px 10px;border-radius:99px;font-size:13px;border:1px solid var(--bd);color:var(--mut)}
+.badge.on{color:var(--ok);border-color:var(--ok)}
+.warn{font-size:13px;color:var(--wr)}
+#dro{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.ax{border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+.ax b{color:var(--mut);font-size:12px}.ax div{font:600 20px ui-monospace,Menlo,monospace}
+.jog{display:grid;grid-template-columns:52px 92px 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px}
+pre{margin:0;height:200px;overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
+progress{width:100%;height:14px}
+.tx{color:var(--ac)}.er{color:var(--bad)}
+.hide{display:none!important}
+#gv{width:100%;height:300px;display:block;background:var(--bg);border:1px solid var(--bd);border-radius:8px;touch-action:none}
+#gl{font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow:hidden;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px;min-height:60px}
+#gl .dn{opacity:.45}#gl .cur{background:var(--ac);color:#fff}
+.nm{width:100%;text-align:center;font-weight:700;padding:6px 2px}
+.rd{display:inline-flex;align-items:center;position:relative;border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-height:42px;cursor:pointer;background:var(--bg)}
+.rd input{position:absolute;opacity:0;pointer-events:none}
+.rd:has(input:checked){background:var(--ac);color:#fff;border-color:var(--ac)}
+.rd:has(input:focus-visible){outline:2px solid var(--ac)}
+.jv{font:600 14px ui-monospace,Menlo,monospace;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--bd);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--mut);background:var(--bg)}
+.chip b{color:var(--tx);font:600 15px ui-monospace,Menlo,monospace}
+.chip.on b{color:var(--ok)}.chip.hot b{color:var(--bad)}
+.tmg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
+.tmg div{border:1px solid var(--bd);border-radius:8px;padding:4px 10px}
+.tmg small{display:block;color:var(--mut);font-size:12px}.tmg b{font:600 18px ui-monospace,Menlo,monospace}
+.sub{margin:10px 0 4px;font-size:12px;color:var(--mut);font-weight:700}
+input[type=range]{padding:0;min-height:30px;flex:1;min-width:90px}
+.ovb button{padding:6px 10px;min-height:38px}
+#camBox{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;border-radius:8px;touch-action:none;cursor:grab}
+#camBox.big{aspect-ratio:auto;height:72vh}
+#camBox video,#camBox img,#camBox iframe{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:center;display:none;user-select:none;-webkit-user-drag:none}
+#cmMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa;text-align:center;padding:12px;font-size:14px;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,48px);gap:4px}.pad button{padding:0;min-height:44px}
+details summary{cursor:pointer;color:var(--mut);font-size:13px;margin:8px 0}
+details input{width:100%;min-width:0;font-size:12px;margin-bottom:4px}
+#gl{height:260px;overflow:auto;position:relative;padding:0}#gs{position:relative}#gr{position:absolute;left:0;right:0}
+#gr div{height:18px;line-height:18px;padding:0 6px;cursor:pointer;white-space:pre}#gr div:hover{outline:1px solid var(--bd)}
+#pSp button{padding:6px 8px;min-height:36px}#pSp button.act{background:var(--ac);color:#fff;border-color:var(--ac)}
+@media (min-width:1000px){
+ main{max-width:1600px;grid-template-columns:360px minmax(0,1fr) 340px;align-items:start}
+ main>.card:nth-child(1){grid-column:1;grid-row:1}
+ main>.card:nth-child(2){grid-column:1;grid-row:2}
+ main>.card:nth-child(3){grid-column:1;grid-row:3}
+ main>.card:nth-child(4){grid-column:1;grid-row:4}
+ main>.card:nth-child(7){grid-column:2;grid-row:1/span 3}
+ main>.card:nth-child(6){grid-column:2;grid-row:4}
+ main>.card:nth-child(5){grid-column:3;grid-row:1}
+ main>.card:nth-child(8){grid-column:2;grid-row:5}
+ main>.card:nth-child(9){grid-column:2;grid-row:6}
+ main>.card:nth-child(10){grid-column:3;grid-row:2/span 5}
+ #gv{height:calc(100vh - 300px);min-height:380px}
+ pre{height:360px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h1>CNC / 3D Serial</h1><span id="st" class="badge">ยังไม่เชื่อมต่อ</span></div>
+  <p id="sup" class="warn hide">เบราว์เซอร์นี้ไม่รองรับ Web Serial: ใช้ Chrome รุ่นใหม่ และเปิดลิงก์นี้ในแท็บของ Chrome โดยตรง</p>
+  <div class="row" style="margin-top:8px">
+    <select id="portSel" title="พอร์ตที่เคยอนุญาตไว้"><option value="">— เลือกพอร์ต —</option></select><button id="addPort">＋ พอร์ต</button>
+    <select id="baud"><option>115200</option><option>250000</option><option>57600</option><option>9600</option></select>
+    <select id="fwSel"><option value="">ตรวจอัตโนมัติ</option><option value="grbl">GRBL</option><option value="fluidnc">FluidNC</option><option value="marlin">Marlin</option></select>
+    <select id="nax"><option value="3">3 แกน</option><option value="4">4 แกน</option><option value="5">5 แกน</option><option value="6">6 แกน</option><option value="7">7 แกน</option></select>
+    <button id="bc" class="pri">เชื่อมต่อ</button>
+  </div>
+  <p class="warn" style="margin:8px 0 0">เริ่มทดสอบโดยถอดมอเตอร์/หัวเลเซอร์ หรือใช้ความเร็วต่ำ ปุ่มหยุดในหน้านี้เป็นซอฟต์แวร์ ไม่ใช่ E-stop จริง</p>
+</div>
+
+<div class="card"><h2>สถานะ <span id="fw" class="badge">-</span> <span id="state" class="badge">-</span></h2>
+  <div id="dro"></div>
+  <div id="liveG" class="chips hide">
+    <span class="chip">ฟีดจริง <b id="gF">-</b></span><span class="chip" id="gSc">S <b id="gS">-</b></span>
+    <span class="chip" id="gSp">สปินเดิล/เลเซอร์ <b id="gSpv">ปิด</b></span>
+    <span class="chip" id="gA1">พัดลม 1 (M8) <b id="gA1v">ปิด</b></span><span class="chip" id="gA2">พัดลม 2 (M7) <b id="gA2v">ปิด</b></span>
+  </div>
+  <div id="temps" class="chips hide">
+    <span class="chip" id="cH">หัว <b id="tH">-</b></span><span class="chip hide" id="cH2">หัว 2 <b id="tH2">-</b></span><span class="chip" id="cB">เตียง <b id="tB">-</b></span>
+    <span class="chip" id="cF0">พัดลม 1 <b id="mF0">0%</b></span><span class="chip" id="cF1">พัดลม 2 <b id="mF1">0%</b></span>
+  </div>
+  <div class="chips"><span class="chip" id="cOv">Feed override <b id="ovF">100%</b></span><span class="chip hide" id="cOS">S override <b id="ovS">100%</b></span><span class="chip hide" id="cOR">Rapid <b id="ovR">100%</b></span><span class="chip hide" id="cFl">Flow <b id="ovFl">100%</b></span></div>
+</div>
+
+<div class="card"><h2>Jog</h2>
+  <div class="row" style="margin-bottom:8px">
+    <span id="stpg" class="row" style="gap:4px"><b style="font-size:13px">ระยะ</b><label class="rd"><input type="radio" name="stp" value="0.01">0.01</label><label class="rd"><input type="radio" name="stp" value="0.1">0.1</label><label class="rd"><input type="radio" name="stp" value="1" checked>1</label><label class="rd"><input type="radio" name="stp" value="10">10</label><label class="rd"><input type="radio" name="stp" value="100">100</label></span><input id="step" type="hidden" value="1">
+    <label>Feed <input id="feed" type="number" value="1000"></label>
+  </div>
+  <p style="margin:0 0 6px;color:var(--mut);font-size:13px">แตะช่องชื่อแกนเพื่อเลือกหรือพิมพ์เปลี่ยนตัวอักษร (เช่น โรตารี่ = A/B/C) ชื่อนี้คือตัวอักษรที่ส่งให้เครื่อง</p>
+  <datalist id="axl"><option>X</option><option>Y</option><option>Z</option><option>A</option><option>B</option><option>C</option><option>U</option><option>V</option><option>W</option></datalist>
+  <div id="jogs"></div>
+  <div class="row">
+    <button id="home">Home</button><button id="zero">ตั้งศูนย์งาน</button><button id="unlock">ปลดล็อก $X</button>
+  </div>
+</div>
+
+<div class="card"><h2>Override / พัดลม / อุณหภูมิ</h2>
+  <div class="sub" style="margin-top:0">ฟีดเรท (Feed override)</div>
+  <div class="row ovb"><button id="o-10">−10</button><button id="o-1">−1</button><button id="o0">100%</button><button id="o+1">+1</button><button id="o+10">+10</button>
+    <input id="ovIn" type="number" min="10" max="300" placeholder="%" style="width:72px"><button id="ovSet">ตั้ง %</button></div>
+  <div id="ovGx" class="hide">
+    <div class="sub">กำลังเลเซอร์ / สปินเดิล (S override)</div>
+    <div class="row ovb"><button id="s-10">−10</button><button id="s0">100%</button><button id="s+10">+10</button>
+      <span style="width:8px"></span><b style="font-size:13px">Rapid</b><button id="r100">100%</button><button id="r50">50%</button><button id="r25">25%</button></div>
+  </div>
+  <div id="ovMx" class="hide">
+    <div class="sub">Flow (M221)</div>
+    <div class="row ovb"><button id="f-5">−5</button><button id="f0">100%</button><button id="f+5">+5</button></div>
+  </div>
+  <div class="sub">พัดลม</div>
+  <div id="fanM" class="hide">
+    <div class="row"><b style="font-size:13px;width:60px">พัดลม 1</b><input id="fn0" type="range" min="0" max="100" value="0"><b id="fv0" style="width:44px;text-align:right">0%</b><button id="fo0">ปิด</button></div>
+    <div class="row" style="margin-top:6px"><b style="font-size:13px;width:60px">พัดลม 2</b><input id="fn1" type="range" min="0" max="100" value="0"><b id="fv1" style="width:44px;text-align:right">0%</b><button id="fo1">ปิด</button></div>
+  </div>
+  <div id="fanG" class="row hide"><button id="fg1">พัดลม/แอร์ 1 (M8)</button><button id="fg2">พัดลม 2 (M7)</button><button id="fg0">ปิดทั้งหมด (M9)</button></div>
+  <p id="fanN" style="margin:6px 0 0;color:var(--mut);font-size:12px">เชื่อมต่อเครื่องก่อนจึงสั่งพัดลมได้</p>
+  <div id="tctl" class="row hide" style="margin-top:8px">
+    <input id="tHs" type="number" placeholder="หัว °C"><button id="sH">ตั้งหัว</button>
+    <input id="tBs" type="number" placeholder="เตียง °C"><button id="sB">ตั้งเตียง</button>
+    <button id="tOff">ปิดความร้อน</button>
+  </div>
+  <div id="preM" class="hide">
+    <div class="sub">อุณหภูมิสำเร็จรูป (ตั้งหัว + เตียง)</div>
+    <div class="row ovb"><button data-h="200" data-b="60">PLA 200/60</button><button data-h="240" data-b="80">PETG 240/80</button><button data-h="250" data-b="100">ABS 250/100</button><button data-h="225" data-b="50">TPU 225/50</button></div>
+  </div>
+  <div id="filM" class="hide">
+    <div class="sub">ดัน / ถอยเส้นพลาสติก (แกน E)</div>
+    <div class="row"><label>ยาว <input id="fLen" type="number" value="10" min="0.1" step="1" style="width:72px"> มม.</label><label>ความเร็ว <input id="fSpd" type="number" value="300" min="20" step="20" style="width:80px"> มม./นาที</label></div>
+    <div class="row ovb" style="margin-top:6px"><button id="fExt" class="pri">ดันเส้น ▼</button><button id="fRet">ถอยเส้น ▲</button><button id="fL5">ดัน 5</button><button id="fL50">ดัน 50 (โหลดเส้น)</button><button id="fU100">ถอย 100 (ปลดเส้น)</button></div>
+    <p id="fNote" style="margin:4px 0 0;font-size:12px;color:var(--mut)">ต้องหัวร้อนพอ (≥170°C) จึงจะดันได้ ไม่งั้นเฟิร์มแวร์ปฏิเสธ</p>
+  </div>
+  <div id="lasM" class="hide">
+    <div class="sub">เลเซอร์ไดโอด (M3 / M5)</div>
+    <div class="row"><label>กำลังที่ต้องการ <input id="lW" type="number" value="1" min="0" step="0.1" style="width:76px"> W</label><label>เลเซอร์รุ่นนี้สูงสุด <input id="lWmax" type="number" value="10" min="0.1" step="0.5" style="width:76px"> W</label></div>
+    <div class="row" style="margin-top:6px"><label>S สูงสุดของเครื่อง <input id="lSmax" type="number" value="1000" min="1" style="width:84px"></label><button id="lRd" title="อ่านค่า $30 จากเครื่อง (GRBL)">อ่านจากเครื่อง</button><b id="lCalc" style="font:600 14px ui-monospace,monospace"></b></div>
+    <div class="row" style="margin-top:6px"><label>ยิงทดสอบ <input id="lT" type="number" value="1" min="0" step="0.5" style="width:64px"> วิ <small style="color:var(--mut)">(0 = ค้างจนกดปิด)</small></label></div>
+    <div class="row ovb" style="margin-top:6px"><button id="lOn" class="bad">เปิดเลเซอร์</button><button id="lOff" class="pri">ปิดเลเซอร์ (M5)</button></div>
+    <p style="margin:4px 0 0;font-size:12px;color:var(--wr)">อันตรายต่อดวงตา: สวมแว่นตัดแสงเลเซอร์ ตรวจพื้นที่ใต้หัวเลเซอร์ก่อนกดเปิดทุกครั้ง เริ่มทดสอบที่กำลังต่ำ</p>
+  </div>
+</div>
+
+<div class="card"><h2>ไฟล์ G-code</h2>
+  <input id="file" type="file" accept=".gcode,.nc,.gc,.txt,.tap,.ngc">
+  <p id="finfo" style="margin:6px 0;color:var(--mut)">ยังไม่ได้เลือกไฟล์</p>
+  <progress id="prog" value="0" max="1"></progress>
+  <div class="tmg"><div><small>เวลารวม (ประมาณ)</small><b id="tTot">-</b></div><div><small id="tElL">ผ่านไป</small><b id="tEl">-</b></div><div><small>เหลือ</small><b id="tRem">-</b></div><div><small>เสร็จประมาณ</small><b id="tEta">-</b></div></div>
+  <div class="row" style="font-size:13px;color:var(--mut)"><label>ตัวคูณเวลา <input id="tk" type="number" value="1" step="0.05" min="0.2" max="10" style="width:76px"></label><label class="rd" style="min-height:36px;padding:4px 8px" title="GRBL/FluidNC นับองศาแกนหมุนเป็นระยะรวมกับ XYZ เมื่อคิดฟีด"><input id="tRot" type="checkbox" checked>รวมองศาโรตารี่เป็นระยะ</label><span id="tNote">คำนวณจากฟีด/Rapid ไม่รวมความเร่ง ตอนรันจริงจะปรับตามความเร็วจริงให้เอง</span></div>
+  <div class="row" style="margin-top:8px">
+    <button id="run" class="pri">เริ่ม</button><button id="pause">พัก</button><button id="resume">ต่อ</button><button id="stop" class="bad">หยุด</button>
+  </div>
+</div>
+
+<div class="card"><h2>G-code ที่รัน</h2><div id="gl"><div id="gs"><div id="gr"></div></div></div><p style="margin:6px 0 0;color:var(--mut);font-size:13px">เลื่อนดูได้ทั้งไฟล์ คลิกบรรทัดเพื่อเลือกจุดเริ่ม: พรีวิวและเส้น 3D จะกระโดดไปที่นั่น และกด "เริ่ม" จะรันจากบรรทัดนั้น (ย้อนกลับไปรันซ้ำได้)</p></div>
+
+<div class="card"><h2>วิว 3D</h2><canvas id="gv"></canvas>
+  <div class="row" style="margin-top:8px"><button id="vIso">Iso</button><button id="vTop">บน</button><button id="vBt">ล่าง</button><button id="vFr">หน้า</button><button id="vBk">หลัง</button><button id="vL">ซ้าย</button><button id="vR">ขวา</button><button id="vFit">Fit</button><button id="vMode">ลาก: หมุน</button><button id="vZi">＋</button><button id="vZo">－</button></div>
+  <div class="row" style="margin-top:8px" id="rotRow"><b>โรตารี่</b><label>หมุนรอบแกน <select id="rAx"><option value="x">X (YB4030A / โต๊ะ A4)</option><option value="y">Y</option><option value="z">Z</option><option value="">ไม่หมุน (เส้นตรงตาม G-code)</option></select></label><label>แกนหมุน <select id="rNm"></select></label><label>Z0 อยู่ที่ <select id="rZ"><option value="auto">อ่านจากหัวไฟล์</option><option value="axis">แกนหมุน</option><option value="top">ผิวบนแท่ง</option></select></label><button id="rDir" title="ทิศการหมุนของแกนหมุน เมื่อค่า A เพิ่ม (ตรงกับ \"ทิศแกน A\" ใน RoboCarve)">ทิศ: กลับ (A+ ตามเข็ม)</button><label class="rd" style="min-height:36px;padding:4px 8px"><input id="rMach" type="checkbox" checked>แสดงแท่งงาน/หัวจับ</label><label>แท่ง Ø <input id="rR" type="number" placeholder="อัตโนมัติ" style="width:84px"></label></div>
+  <div class="row" style="margin-top:8px"><b>พรีวิว</b><button id="pPlay" class="pri">▶ เล่น</button><button id="pRst">⏮</button>
+   <span id="pSp" class="row" style="gap:4px"><button data-s="1">1x</button><button data-s="5">5x</button><button data-s="20" class="act">20x</button><button data-s="100">100x</button><button data-s="1000">1000x</button><button data-s="2000">2000x</button></span>
+   <label>Rapid <input id="rapid" type="number" value="3000" style="width:84px"></label></div>
+  <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="scrub" type="range" min="0" max="1000" value="0" style="flex:1;min-width:0"><span id="pTime">0:00 / 0:00</span></div>
+  <p style="margin:6px 0 0;color:var(--mut);font-size:13px">ฟ้า = เดินตัด, เส้นประ = G0, เขียว = ทำเสร็จแล้ว, จุดส้ม = ตำแหน่งดอก (ดอกอยู่กับที่ ชิ้นงานหมุนตามค่า A เหมือนบนเครื่อง YB) ลากนิ้วเพื่อหมุนมุมมอง วงโค้ง G2/G3 แตกเป็นเส้นสั้นๆ ตามจริง (ทั้งเวลาและพรีวิว) แกนโรตารี่อื่นนอกจากที่เลือกไม่แสดงใน 3D</p></div>
+
+<div class="card" id="camCard"><h2>กล้อง (ดูเครื่องทำงาน)</h2>
+  <div id="camBox"><video id="cmV" autoplay muted playsinline></video><img id="cmI" alt=""><iframe id="cmF" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="border:0"></iframe><div id="cmMsg">ยังไม่ได้เชื่อมต่อกล้อง<br>เลือกชนิดกล้อง แล้วกด เชื่อมต่อ</div></div>
+  <div class="row" style="margin-top:8px"><select id="cmSrc"><option value="cam">เว็บแคม / กล้องในเครื่อง</option><option value="mjpeg">สตรีม MJPEG (IP Webcam, กล้องวงจรปิด)</option><option value="snap">ภาพนิ่งรีเฟรช (snapshot URL)</option><option value="video">วิดีโอ/HLS URL</option></select>
+    <select id="cmDev"><option value="">กล้องเริ่มต้น</option></select>
+    <input id="cmUrl" class="hide" placeholder="http://192.168.1.50:8080/video" style="flex:1;min-width:200px" autocapitalize="none" autocomplete="off">
+    <label id="cmIntL" class="hide">ทุก <input id="cmInt" type="number" value="1" min="0.2" step="0.5" style="width:64px"> วิ</label>
+    <button id="cmGo" class="pri">เชื่อมต่อ</button><button id="cmStop">หยุด</button></div>
+  <div class="sub">มุมมอง (ดิจิทัล) — ลากเพื่อเลื่อน ใช้ล้อเมาส์/สองนิ้วเพื่อซูม</div>
+  <div class="row"><div class="pad"><span></span><button id="cvU">▲</button><span></span><button id="cvL">◀</button><button id="cvC">●</button><button id="cvR">▶</button><span></span><button id="cvD">▼</button><span></span></div>
+    <div class="row" style="flex:1"><button id="cvZi">ซูม ＋</button><button id="cvZo">ซูม －</button><button id="cvRot">หมุน 90°</button><button id="cvFl">กลับซ้าย-ขวา</button><button id="cvBig">ขยาย/ย่อ</button><button id="cvFs">เต็มจอ</button><button id="cvSnap">แคปภาพ</button><button id="cvExt" class="hide">เปิดในแท็บ/แอปเต็ม</button></div></div>
+  <details id="ptzD"><summary>หมุนกล้องจริง (PTZ) — ใส่คำสั่ง URL ของกล้องรุ่นที่ใช้</summary>
+    <p style="margin:0 0 6px;font-size:12px;color:var(--mut)">คำสั่งแต่ละยี่ห้อไม่เหมือนกัน ดูจากคู่มือกล้อง (CGI/HTTP) กดค้างจะส่งคำสั่งเคลื่อนที่ ปล่อยจะส่งคำสั่งหยุด ถ้าไม่ใส่คำสั่งหยุด จะส่งเคลื่อนที่ครั้งเดียวต่อการกด ONVIF/RTSP ที่เบราว์เซอร์สั่งตรงไม่ได้ ต้องมีตัวกลางแปลงเป็น HTTP</p>
+    <input id="pU" placeholder="ขึ้น (Up) เช่น http://192.168.1.60/ptz?move=up"><input id="pD" placeholder="ลง (Down)"><input id="pL" placeholder="ซ้าย (Left)"><input id="pR" placeholder="ขวา (Right)"><input id="pZi" placeholder="ซูมเข้า (Zoom in)"><input id="pZo" placeholder="ซูมออก (Zoom out)"><input id="pS" placeholder="หยุด (Stop) — ไม่บังคับ">
+    <div class="row"><div class="pad"><span></span><button id="ptU">▲</button><span></span><button id="ptL">◀</button><button id="ptS">■</button><button id="ptR">▶</button><span></span><button id="ptD">▼</button><span></span></div><button id="ptZi">ซูม ＋</button><button id="ptZo">ซูม －</button></div>
+  </details>
+  <details id="pubD" open><summary>กล้องสาธารณะทั่วโลก — ลองดูได้เลยโดยไม่ต้องมีกล้อง</summary>
+    <div class="row"><select id="pubSel" style="flex:1;min-width:200px"></select><button id="pubGo" class="pri">เปิด</button></div>
+    <div class="sub">วางลิงก์ YouTube Live (กล้องสดที่ไหนก็ได้ในโลก) หรือรหัสช่อง UC…</div>
+    <div class="row"><input id="pubYt" placeholder="https://www.youtube.com/watch?v=… หรือ UC…" style="flex:1;min-width:200px" autocapitalize="none" autocomplete="off"><button id="pubYtGo">เปิด</button></div>
+    <div class="row" style="margin-top:6px"><input id="pubQ" placeholder="ค้นหากล้องสด เช่น Tokyo, Bangkok, Venice" style="flex:1;min-width:200px"><button id="pubSearch">ค้นหาบน YouTube</button><button id="pubSites">เว็บรวมกล้อง</button></div>
+    <div class="sub">ค้นหาจากแผนที่โลก (Windy Webcams — ต้องมี API key ฟรี)</div>
+    <div class="row"><input id="wnKey" type="password" placeholder="API key จาก api.windy.com/keys" style="flex:1;min-width:180px" autocomplete="off"><select id="wnCty"><option value="TH">TH · ไทย</option><option value="JP">JP · ญี่ปุ่น</option><option value="KR">KR · เกาหลีใต้</option><option value="CN">CN · จีน</option><option value="SG">SG · สิงคโปร์</option><option value="MY">MY · มาเลเซีย</option><option value="ID">ID · อินโดนีเซีย</option><option value="VN">VN · เวียดนาม</option><option value="PH">PH · ฟิลิปปินส์</option><option value="IN">IN · อินเดีย</option><option value="AE">AE · สหรัฐอาหรับเอมิเรตส์</option><option value="TR">TR · ตุรกี</option><option value="EG">EG · อียิปต์</option><option value="ZA">ZA · แอฟริกาใต้</option><option value="GB">GB · อังกฤษ</option><option value="FR">FR · ฝรั่งเศส</option><option value="IT">IT · อิตาลี</option><option value="ES">ES · สเปน</option><option value="PT">PT · โปรตุเกส</option><option value="DE">DE · เยอรมนี</option><option value="CH">CH · สวิตเซอร์แลนด์</option><option value="AT">AT · ออสเตรีย</option><option value="NL">NL · เนเธอร์แลนด์</option><option value="NO">NO · นอร์เวย์</option><option value="SE">SE · สวีเดน</option><option value="IS">IS · ไอซ์แลนด์</option><option value="GR">GR · กรีซ</option><option value="HR">HR · โครเอเชีย</option><option value="US">US · สหรัฐอเมริกา</option><option value="CA">CA · แคนาดา</option><option value="MX">MX · เม็กซิโก</option><option value="BR">BR · บราซิล</option><option value="AR">AR · อาร์เจนตินา</option><option value="CL">CL · ชิลี</option><option value="PE">PE · เปรู</option><option value="AU">AU · ออสเตรเลีย</option><option value="NZ">NZ · นิวซีแลนด์</option></select><button id="wnGo">ค้นหา</button></div>
+    <div id="wnList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:6px"></div>
+    <div class="row hide" id="wnPg" style="margin-top:6px"><button id="wnPrev">◀ ก่อนหน้า</button><button id="wnNext">ถัดไป ▶</button><span id="wnCnt" style="font-size:12px;color:var(--mut)"></span></div>
+  </details>
+  <p id="cmInfo" style="margin:6px 0 0;color:var(--mut);font-size:12px">กล้องมือถือ: ติดตั้งแอป IP Webcam (หรือเทียบเท่า) แล้วใส่ http://IP-มือถือ:8080/video โหมด MJPEG · กล้องวงจรปิด RTSP ต้องแปลงเป็น MJPEG/HLS ก่อน (เช่น go2rtc, MediaMTX) เครื่องและกล้องต้องอยู่เครือข่ายเดียวกัน</p>
+</div>
+
+<div class="card"><h2>บันทึก / ส่งออก</h2>
+  <div class="sub" style="margin-top:0">บันทึกการทำงาน (ล็อก)</div>
+  <div class="row"><button id="lgSave" class="pri">บันทึกล็อกการทำงาน (.txt)</button><button id="lgClr">ล้างล็อก</button>
+    <label class="rd"><input id="lgD" type="checkbox" checked>ทุกคำสั่งที่ส่ง</label><label class="rd"><input id="lgA" type="checkbox">บันทึกอัตโนมัติเมื่องานจบ/หยุด</label></div>
+  <p id="lgInfo" style="margin:6px 0 0;color:var(--mut);font-size:12px">ล็อกเริ่มเก็บเมื่อเชื่อมต่อ: เวลาเริ่ม-จบ คำสั่งที่ส่ง คำตอบ/error ค่าอุณหภูมิ ฟีด และตำแหน่งทุก 10 วินาที</p>
+  <div class="sub">ส่งออกเส้นทางจาก G-code</div>
+  <div class="row"><label>พิกัด <select id="xfm"><option value="work">ชิ้นงานจริง (คลายการหมุนโรตารี่)</option><option value="raw">ดิบตาม G-code (X Y Z)</option></select></label>
+    <label>ลดจุด ≤ <input id="xtol" type="number" value="0.01" step="0.005" min="0" style="width:76px"> มม.</label></div>
+  <div class="row" style="margin-top:8px"><button id="xDxf0">DXF 3D (มี G0 + G1)</button><button id="xDxf1">DXF 3D (เฉพาะ G1)</button></div>
+  <div class="sub">โมเดลท่อวิ่งตามเส้น G1</div>
+  <div class="row"><label>Ø ท่อ <input id="tubeD" type="number" value="0.5" step="0.1" min="0.01" style="width:76px"> มม.</label>
+    <label>ด้าน <select id="tubeN"><option>4</option><option selected>6</option><option>8</option><option>12</option></select></label></div>
+  <div class="row" style="margin-top:8px"><button id="xStl">STL</button><button id="xObj">OBJ</button><button id="xGlb">GLB</button></div>
+  <p id="xInfo" style="margin:6px 0 0;color:var(--mut);font-size:12px">โหลดไฟล์ G-code ก่อน GLB ใช้หน่วยเมตรและแกน Y ขึ้น (มาตรฐาน glTF) ส่วน DXF/STL/OBJ ใช้มม. แกน Z ขึ้น</p>
+</div>
+
+<div class="card"><h2>Terminal</h2>
+  <pre id="log"></pre>
+  <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="cmd" style="flex:1;min-width:0" placeholder="พิมพ์คำสั่ง เช่น $$ หรือ M115" autocapitalize="characters" autocomplete="off"><button id="send">ส่ง</button></div>
+</div>
+</main>
+<script>
+/* Web Serial shim: ใช้ตัวเชื่อม USB ของแอป Android แทน navigator.serial */
+(function(){
+if(!window.Android||'serial' in navigator)return;
+const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const enc=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+let cur=null,openCb=null;const L=[],m=new Map();
+window.__ser={
+  rx(b){if(cur)try{cur.enqueue(dec(b))}catch{}},
+  err(t){if(cur)try{cur.error(new Error(t))}catch{}},
+  opened(ok,t){if(openCb){const c=openCb;openCb=null;ok?c.res():c.rej(new Error(t))}}
+};
+class P{
+  constructor(d){this.d=d;this.readable=null;this.writable=null}
+  getInfo(){return{usbVendorId:this.d.vid,usbProductId:this.d.pid}}
+  open(o){return new Promise((res,rej)=>{
+    openCb={res,rej};
+    this.readable=new ReadableStream({start:c=>{cur=c}});
+    this.writable=new WritableStream({write:ch=>{Android.write(enc(ch))}});
+    Android.open(this.d.id,(o&&o.baudRate)||115200)
+  })}
+  async close(){Android.close();try{cur&&cur.close()}catch{}cur=null;this.readable=null;this.writable=null}
+}
+const get=d=>{if(!m.has(d.id))m.set(d.id,new P(d));return m.get(d.id)};
+const api={
+  addEventListener(t,f){L.push(f)},
+  async getPorts(){return JSON.parse(Android.list()).map(get)},
+  requestPort(){return new Promise((res,rej)=>{
+    const l=JSON.parse(Android.list());
+    if(!l.length)return rej(new Error('ไม่พบอุปกรณ์ USB: ต่อสาย OTG แล้วลองใหม่'));
+    if(l.length===1)return res(get(l[0]));
+    const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#000a;z-index:99;display:flex;align-items:center;justify-content:center';
+    const b=document.createElement('div');b.style.cssText='background:#fff;color:#000;padding:12px;border-radius:12px;display:grid;gap:8px;min-width:240px';
+    l.forEach(d=>{const x=document.createElement('button');x.textContent=d.name+' ('+d.vid.toString(16)+':'+d.pid.toString(16)+')';x.onclick=()=>{o.remove();res(get(d))};b.appendChild(x)});
+    const c=document.createElement('button');c.textContent='ยกเลิก';c.onclick=()=>{o.remove();rej(new Error('ยกเลิก'))};b.appendChild(c);
+    o.appendChild(b);document.body.appendChild(o)
+  })}
+};
+Object.defineProperty(navigator,'serial',{value:api});
+addEventListener('focus',()=>L.forEach(f=>f()));
+})();
+</script>
+<script>
+const $=id=>document.getElementById(id);
+let port,writer,reader,fw='',connected=false,run=false,paused=false;
+let used=0,infl=[],man=[],file=[],fi=0,done=0,wco=null,pollT,pollN=0;
+let ovF=100,ovSp=100,ovRp=100,ovFl=100,fan=[0,0],gst={a:''},tmp={},fname='gcode',toolDia=0,tailDw=0;
+const enc=new TextEncoder();
+let names=['X','Y','Z','A','B','C','U'];
+try{const s=JSON.parse(localStorage.getItem('axn'));if(Array.isArray(s)&&s.length===7)names=s}catch{}
+if(!('serial' in navigator)){$('sup').classList.remove('hide');$('bc').disabled=true}
+
+function log(t,c){const l=$('log');const s=document.createElement('div');if(c)s.className=c;s.textContent=t;l.appendChild(s);while(l.childNodes.length>400)l.removeChild(l.firstChild);l.scrollTop=l.scrollHeight}
+function raw(s){if(!writer)return;writer.write(typeof s==='string'?enc.encode(s):new Uint8Array([s])).catch(e=>log('write: '+e.message,'er'))}
+function cmd(l){man.push(l);pump()}
+function pump(){
+  if(!writer)return;
+  for(;;){
+    let l,f=false;
+    if(man.length)l=man[0];
+    else if(run&&!paused&&fi<file.length){l=file[fi];f=true}
+    else break;
+    const n=l.length+1;
+    if(fw==='grbl'){if(used+n>120)break}else if(infl.length)break;
+    if(f)fi++;else man.shift();
+    infl.push({n,f});used+=n;raw(l+'\n');log('> '+l,'tx');jlog('TX',l,1);trackTx(l);
+  }
+}
+function ack(isErr,line){
+  const x=infl.shift();
+  if(x){used-=x.n;if(x.f){done++;$('prog').value=done;sched()}}
+  if(isErr){log(line,'er');jlog('ERR',line);jErr++}
+  if(run&&fi>=file.length&&!infl.length){run=false;log('— งานเสร็จ —');jEnd('งานเสร็จ')}
+  pump();
+}
+function onLine(line){
+  line=line.trim();if(!line)return;
+  if(line[0]==='<'){parseGrbl(line);return}
+  log(line,/^error|alarm/i.test(line)?'er':'');
+  if(!/^ok\b/.test(line)||line.length>3)jlog(/^alarm/i.test(line)?'ALARM':'RX',line);
+  if(/FluidNC/i.test(line))fl='FluidNC';
+  if(/^Grbl/i.test(line)){fw='grbl';setFw();infl=[];used=0}
+  if(/\[VER:|\[OPT:/.test(line)||/FIRMWARE_NAME/.test(line)){fw=/FIRMWARE_NAME/.test(line)?'marlin':'grbl';setFw()}
+  if(/^ok\b/.test(line)){ack(false,line)}
+  else if(/^error/i.test(line)){ack(true,line)}
+  parseTemps(line);
+  {const m30=line.match(/^\$30=([\d.]+)/);if(m30){$('lSmax').value=m30[1];lasCalc()}}
+  const m=line.match(/^X:\s*(-?[\d.]+)\s+Y:\s*(-?[\d.]+)\s+Z:\s*(-?[\d.]+)(?:\s+E:\s*(-?[\d.]+))?/);
+  if(m)setDro([m[1],m[2],m[3],m[4]||'0'].map(Number))
+}
+function parseGrbl(l){
+  const p=l.slice(1,-1).split('|');$('state').textContent=p[0];
+  let pos=null,isM=false;
+  for(const f of p.slice(1)){
+    const [k,v]=f.split(':');
+    if(k==='MPos'){pos=v.split(',').map(Number);isM=true}
+    else if(k==='WPos'){pos=v.split(',').map(Number)}
+    else if(k==='WCO'){wco=v.split(',').map(Number)}
+    else if(k==='FS'){const q=v.split(',').map(Number);gst.f=q[0];gst.s=q[1]}
+    else if(k==='F'){gst.f=+v}
+    else if(k==='Ov'){gst.ov=v.split(',').map(Number)}
+    else if(k==='A'){gst.a=v}
+  }
+  if(!p.slice(1).some(f=>f.startsWith('A:')))gst.a='';
+  gst.line=l;showG();
+  if(pos){
+    if(pos.length>=3&&pos.length<=7&&pos.length!==+$('nax').value){$('nax').value=pos.length;buildJog()}
+    if(isM&&wco)pos=pos.map((x,i)=>x-(wco[i]||0));setDro(pos)}
+}
+function axes(){return fw==='marlin'?['X','Y','Z','E']:names.slice(0,+$('nax').value)}
+let lastPos=[];
+function setDro(a){
+  lastPos=a;const ax=axes();document.querySelectorAll('.jv').forEach((e,i)=>e.textContent=(a[i]??0).toFixed(3));
+  $('dro').innerHTML=ax.map((n,i)=>`<div class="ax"><b>${n}</b><div>${(a[i]??0).toFixed(3)}</div></div>`).join('')
+}
+function buildJog(){
+  const ax=axes();
+  $('jogs').innerHTML=ax.map((n,i)=>`<div class="jog"><input class="nm" list="axl" data-i="${i}" value="${n}" maxlength="1" ${fw==='marlin'?'disabled':''}><span class="jv">0.000</span><button data-a="${n}" data-d="-1">−</button><button data-a="${n}" data-d="1">+</button></div>`).join('');
+  refreshDro();
+}
+function setFw(){
+  $('fw').textContent=fw==='grbl'?(fl||'GRBL'):fw==='marlin'?'Marlin':'-';
+  const m=fw==='marlin';
+  $('temps').classList.toggle('hide',!m);$('tctl').classList.toggle('hide',!m);
+  const g=fw==='grbl';$('liveG').classList.toggle('hide',!g);$('ovGx').classList.toggle('hide',!g);$('ovMx').classList.toggle('hide',!m);
+  $('fanM').classList.toggle('hide',!m);$('fanG').classList.toggle('hide',!g);$('fanN').classList.toggle('hide',!!fw);
+  $('preM').classList.toggle('hide',!m);$('filM').classList.toggle('hide',!m);$('lasM').classList.toggle('hide',!fw);
+  $('cOS').classList.toggle('hide',!g);$('cOR').classList.toggle('hide',!g);$('cFl').classList.toggle('hide',!m);$('cF0').classList.toggle('hide',!m);$('cF1').classList.toggle('hide',!m);
+  $('unlock').classList.toggle('hide',m);$('nax').classList.toggle('hide',m);
+  buildJog();
+}
+$('jogs').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(!connected){const i=+b.closest('.jog').querySelector('.nm').dataset.i;vo[i]=Math.round(((vo[i]||0)+ +b.dataset.d*parseFloat($('step').value))*1e6)/1e6;refreshDro();draw3d();return}
+  if(!fw)return;
+  const a=b.closest('.jog').querySelector('.nm').value.toUpperCase()||b.dataset.a,d=+b.dataset.d*parseFloat($('step').value),f=$('feed').value||1000;
+  if(fw==='grbl')cmd(`$J=G91 G21 ${a}${d} F${f}`);
+  else{if(run){log('Marlin: หยุดงานก่อน jog','er');return}cmd('G91');cmd(`G1 ${a}${d} F${f}`);cmd('G90')}
+};
+$('home').onclick=()=>{if(!connected){vo.fill(0);refreshDro();draw3d();return}cmd(fw==='grbl'?'$H':'G28')};
+$('unlock').onclick=()=>cmd('$X');
+$('zero').onclick=()=>{
+  if(!connected){vo=Array.from({length:7},(_,i)=>-(base[i]||0));refreshDro();draw3d();return}
+  if(fw==='grbl')cmd('G10 L20 P1 '+axes().map(a=>a+'0').join(' '));
+  else cmd('G92 X0 Y0 Z0')
+};
+/* feed override: GRBL real-time bytes (+-10 / +-1, reset), Marlin M220 */
+function fovSet(v){
+  v=Math.max(10,Math.min(+v||100,fw==='grbl'?200:500));
+  if(fw==='grbl'){
+    if(v===100){raw(0x90)}else{let d=v-ovF;const c=d>0?[0x91,0x93]:[0x92,0x94];d=Math.abs(d);for(let i=0;i<Math.floor(d/10);i++)raw(c[0]);for(let i=0;i<d%10;i++)raw(c[1])}
+    ovF=v;
+  }else if(fw==='marlin'){ovF=v;cmd('M220 S'+v)}
+  else return;
+  showOv();jlog('EVT','Feed override → '+v+'%')
+}
+const fovD=d=>()=>fovSet(ovF+d);
+$('o-10').onclick=fovD(-10);$('o-1').onclick=fovD(-1);$('o+1').onclick=fovD(1);$('o+10').onclick=fovD(10);$('o0').onclick=()=>fovSet(100);
+$('ovSet').onclick=()=>{if($('ovIn').value)fovSet(+$('ovIn').value)};
+$('ovIn').onkeydown=e=>{if(e.key==='Enter')$('ovSet').click()};
+$('s-10').onclick=()=>{raw(0x9B);ovSp=Math.max(10,ovSp-10);showOv();jlog('EVT','S override −10%')};
+$('s0').onclick=()=>{raw(0x99);ovSp=100;showOv();jlog('EVT','S override 100%')};
+$('s+10').onclick=()=>{raw(0x9A);ovSp=Math.min(200,ovSp+10);showOv();jlog('EVT','S override +10%')};
+$('r100').onclick=()=>{raw(0x95);ovRp=100;showOv();jlog('EVT','Rapid 100%')};$('r50').onclick=()=>{raw(0x96);ovRp=50;showOv();jlog('EVT','Rapid 50%')};$('r25').onclick=()=>{raw(0x97);ovRp=25;showOv();jlog('EVT','Rapid 25%')};
+const flD=d=>()=>{ovFl=Math.max(10,Math.min(300,d?ovFl+d:100));cmd('M221 S'+ovFl);showOv();jlog('EVT','Flow → '+ovFl+'%')};
+$('f-5').onclick=flD(-5);$('f0').onclick=flD(0);$('f+5').onclick=flD(5);
+function showOv(){$('ovF').textContent=ovF+'%';$('ovS').textContent=ovSp+'%';$('ovR').textContent=ovRp+'%';$('ovFl').textContent=ovFl+'%'}
+/* fans */
+function fanSet(i,pct){
+  if(fw!=='marlin')return;pct=Math.max(0,Math.min(100,+pct||0));fan[i]=pct;
+  cmd(pct>0?`M106 P${i} S${Math.round(pct*2.55)}`:`M107 P${i}`);showFan();jlog('EVT',`พัดลม ${i+1} → ${pct}%`)}
+['0','1'].forEach(i=>{$('fn'+i).oninput=()=>{$('fv'+i).textContent=$('fn'+i).value+'%'};$('fn'+i).onchange=()=>fanSet(+i,$('fn'+i).value);$('fo'+i).onclick=()=>fanSet(+i,0)});
+function showFan(){for(const i of[0,1]){$('mF'+i).textContent=fan[i]+'%';$('cF'+i).classList.toggle('on',fan[i]>0);$('fn'+i).value=fan[i];$('fv'+i).textContent=fan[i]+'%'}}
+const accOn=ch=>(gst.a||'').includes(ch);
+$('fg1').onclick=()=>{if(accOn('F')){cmd('M9');if(accOn('M'))cmd('M7')}else cmd('M8');jlog('EVT','พัดลม 1 (M8) สลับ')};
+$('fg2').onclick=()=>{if(accOn('M')){cmd('M9');if(accOn('F'))cmd('M8')}else cmd('M7');jlog('EVT','พัดลม 2 (M7) สลับ')};
+$('fg0').onclick=()=>{cmd('M9');jlog('EVT','พัดลมทั้งหมด ปิด (M9)')};
+function showG(){
+  if(gst.f!=null)$('gF').textContent=Math.round(gst.f);if(gst.s!=null)$('gS').textContent=Math.round(gst.s);
+  if(gst.ov&&gst.ov.length>=3){ovF=gst.ov[0];ovRp=gst.ov[1];ovSp=gst.ov[2];showOv()}
+  const a=gst.a||'',on=(id,c,t)=>{$(id+'v').textContent=c?t:'ปิด';$(id).classList.toggle('on',!!c)};
+  on('gSp',a.includes('S')||a.includes('C'),a.includes('C')?'ON ทวนเข็ม (M4)':'ON (M3)');on('gA1',a.includes('F'),'เปิด');on('gA2',a.includes('M'),'เปิด');
+  $('fg1').classList.toggle('pri',a.includes('F'));$('fg2').classList.toggle('pri',a.includes('M'))
+}
+/* what we send changes the machine state too: keep fan / override in step with the program */
+function trackTx(l){
+  l=l.toUpperCase();let m;
+  if(fw!=='marlin')return;
+  if((m=l.match(/^M106\b(.*)/))){const p=m[1].match(/P\s*(\d)/),sv=m[1].match(/S\s*([\d.]+)/),i=p?+p[1]:0;if(i<2){fan[i]=Math.round(Math.min(255,sv?+sv[1]:255)/2.55);showFan()}}
+  else if((m=l.match(/^M107\b(.*)/))){const p=m[1].match(/P\s*(\d)/),i=p?+p[1]:0;if(i<2){fan[i]=0;showFan()}}
+  else if((m=l.match(/^M22([01])\b.*S\s*([\d.]+)/))){if(m[1]==='0')ovF=Math.round(+m[2]);else ovFl=Math.round(+m[2]);showOv()}
+}
+function parseTemps(line){
+  const f=re=>{const m=line.match(re);return m?[+m[1],m[2]!=null?+m[2]:null]:null};
+  const t=f(/(?:^|\s)T0?:\s*(-?[\d.]+)(?:\s*\/\s*([\d.]+))?/),t1=f(/(?:^|\s)T1:\s*(-?[\d.]+)(?:\s*\/\s*([\d.]+))?/),b=f(/(?:^|\s)B:\s*(-?[\d.]+)(?:\s*\/\s*([\d.]+))?/);
+  const fm=v=>v[0].toFixed(1)+(v[1]!=null?' / '+v[1]:'')+'°C';
+  if(t){$('tH').textContent=fm(t);$('cH').classList.toggle('hot',t[0]>50)}
+  if(t1){$('tH2').textContent=fm(t1);$('cH2').classList.remove('hide')}
+  if(b){$('tB').textContent=fm(b);$('cB').classList.toggle('hot',b[0]>45)}
+  if(t||b)tmp={t:t&&t[0],tt:t&&t[1],b:b&&b[0],bt:b&&b[1]}
+}
+$('sH').onclick=()=>{cmd('M104 S'+($('tHs').value||0));jlog('EVT','ตั้งหัว '+($('tHs').value||0)+'°C')};
+$('sB').onclick=()=>{cmd('M140 S'+($('tBs').value||0));jlog('EVT','ตั้งเตียง '+($('tBs').value||0)+'°C')};
+$('tOff').onclick=()=>{cmd('M104 S0');cmd('M140 S0');jlog('EVT','ปิดความร้อนหัว/เตียง')};
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  loadGcode(await f.text(),f.name);
+};
+function loadGcode(txt,fileName){
+  const f={name:fileName};
+  {const h=txt.slice(0,3000);fileTop=/Z0\s*=\s*top of stock/i.test(h)?true:/Z0\s*=\s*rotary axis/i.test(h)?false:null;const tr=h.match(/TIP RAD\.?:\s*([\d.]+)/i);tipR=tr?+tr[1]:.25;const td=h.match(/TOOL DIA\.?:\s*([\d.]+)/i);toolDia=td?+td[1]:0;if(toolDia>0)$('tubeD').value=toolDia;if(/A-\s*\(flipped\)/i.test(h))setDir(-1);else if(/\bA\+/.test(h))setDir(1)}
+  file=txt.split(/\r?\n/).map(s=>s.replace(/\(.*?\)/g,'').replace(/;.*$/,'').trim()).filter(Boolean);
+  fi=0;done=0;$('prog').max=file.length||1;$('prog').value=0;sl=0;buildPath();render();
+  fname=f.name.replace(/\.[^.]+$/,'')||'gcode';jEndAt=0;jInfo=null;
+  $('finfo').textContent=`${f.name} — ${file.length.toLocaleString()} บรรทัด`;updTime();
+}
+window.loadGcode=loadGcode;
+$('run').onclick=()=>{
+  if(!connected||!file.length)return;
+  const msg=sl?'เริ่มรันจากบรรทัด '+(sl+1)+'? เครื่องต้องอยู่ตำแหน่งปลอดภัยใกล้จุดนี้ และต้องเปิดสปินเดิล/เลเซอร์เองถ้าจำเป็น (จะส่งเฉพาะโหมด G ก่อนหน้า เช่น G90/G21 และ F)':'เริ่มรันไฟล์? ตรวจสอบเครื่องและความปลอดภัยแล้วใช่ไหม';if(!confirm(msg))return;
+  pv.on=false;pv.pos=null;fi=sl;done=sl;$('prog').value=sl;if(sl){const p=preamble(sl);if(p)cmd(p)}run=true;paused=false;jStart();sched();pump()
+};
+$('pause').onclick=()=>{paused=true;if(fw==='grbl')raw('!');jPause(1)};
+$('resume').onclick=()=>{if(fw==='grbl')raw('~');paused=false;jPause(0);pump()};
+$('stop').onclick=()=>{
+  run=false;paused=false;man=[];fi=file.length;
+  if(fw==='grbl'){raw(0x18);infl=[];used=0}else{infl=[];raw('M410\n');raw('M5\n')}
+  clearTimeout(lasTm);log('— หยุด —','er');jEnd('หยุดโดยผู้ใช้')
+};
+$('send').onclick=()=>{const v=$('cmd').value.trim();if(!v)return;
+  if(v==='$X'||v[0]==='$'||fw!=='grbl')cmd(v);else cmd(v);$('cmd').value=''};
+$('cmd').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+$('fwSel').onchange=()=>{pick();setFw()};
+$('nax').onchange=()=>{buildJog();if(file.length)buildPath()};
+
+async function connect(){
+  try{
+    port=ports[$('portSel').value]||await navigator.serial.requestPort();
+    await port.open({baudRate:+$('baud').value});
+    writer=port.writable.getWriter();connected=true;fw='';fl='';pv.on=false;pv.pos=null;$('pPlay').disabled=true;
+    $('st').textContent='เชื่อมต่อแล้ว';$('st').classList.add('on');$('bc').textContent='ตัดการเชื่อมต่อ';jl=[];jErr=0;jT0=Date.now();jlog('EVT','เชื่อมต่อ @'+$('baud').value+' baud');
+    readLoop();
+    log('รอบอร์ดรีเซ็ต 2 วินาที…');
+    await new Promise(r=>setTimeout(r,2000));
+    if($('fwSel').value)pick();
+    else{raw('$I\n');await new Promise(r=>setTimeout(r,500));raw('M115\n');await new Promise(r=>setTimeout(r,1000))}
+    if(!fw)log('ตรวจชนิดบอร์ดไม่เจอ: เลือก GRBL/Marlin เองแล้วเชื่อมต่อใหม่','er');
+    setFw();
+    if(fw==='marlin')raw('M155 S3\n');
+    pollT=setInterval(()=>{
+      if(fw==='grbl')raw('?');
+      else if(fw==='marlin'&&!run&&++pollN%4===0)raw('M114\n');
+    },250);
+  }catch(e){log('เชื่อมต่อไม่สำเร็จ: '+e.message,'er');await disconnect()}
+}
+async function readLoop(){
+  const dec=new TextDecoder();let buf='';
+  try{
+    reader=port.readable.getReader();
+    for(;;){
+      const {value,done}=await reader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.search(/\r?\n/))>=0){onLine(buf.slice(0,i));buf=buf.slice(i+(buf[i]==='\r'?2:1))}
+    }
+  }catch(e){log('อ่านพอร์ตไม่ได้: '+e.message,'er')}
+  finally{if(connected)disconnect()}
+}
+async function disconnect(){
+  if(run)jEnd('การเชื่อมต่อขาดระหว่างงาน');jlog('EVT','ตัดการเชื่อมต่อ');
+  connected=false;run=false;clearInterval(pollT);$('pPlay').disabled=false;
+  try{await reader?.cancel()}catch{}
+  try{reader?.releaseLock()}catch{}
+  try{writer?.releaseLock()}catch{}
+  try{await port?.close()}catch{}
+  port=writer=reader=null;infl=[];man=[];used=0;
+  $('st').textContent='ยังไม่เชื่อมต่อ';$('st').classList.remove('on');$('bc').textContent='เชื่อมต่อ';
+}
+$('bc').onclick=()=>connected?disconnect():connect();
+
+let fl='';
+function pick(){const v=$('fwSel').value;if(v==='fluidnc'){fw='grbl';fl='FluidNC'}else if(v){fw=v;fl=''}}
+$('jogs').onchange=e=>{const t=e.target;if(!t.classList.contains('nm'))return;const i=+t.dataset.i,v=t.value.trim().toUpperCase().slice(0,1);if(!/[A-Z]/.test(v)){t.value=names[i];return}t.value=v;names[i]=v;try{localStorage.setItem('axn',JSON.stringify(names))}catch{}setDro(lastPos)};
+
+/* G-code path + 3D view */
+let S=[],BB=[0,0,0,1,1,1],yaw=-0.7,pit=0.9,zoom=1,drag=null,tmr=0;
+const cv=$('gv'),cx=cv.getContext('2d'),rx={X:/X\s*(-?[\d.]+)/,Y:/Y\s*(-?[\d.]+)/,Z:/Z\s*(-?[\d.]+)/};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function buildPathOld(){
+  S=[];let x=0,y=0,z=0,abs=true,mm=1,g=0;
+  for(let i=0;i<file.length;i++){
+    const l=file[i].toUpperCase(),gs=[...l.matchAll(/G0*(\d+)/g)].map(m=>+m[1]);
+    if(gs.some(n=>[10,28,53,92].includes(n)))continue;
+    for(const n of gs){if(n===90)abs=true;else if(n===91)abs=false;else if(n===20)mm=25.4;else if(n===21)mm=1;else if(n<4)g=n}
+    const v=['X','Y','Z'].map(a=>{const m=l.match(rx[a]);return m?+m[1]*mm:null});
+    if(v.every(t=>t===null))continue;
+    const p=[x,y,z],n=v.map((t,k)=>t===null?p[k]:abs?t:p[k]+t);
+    S.push([x,y,z,n[0],n[1],n[2],i,g?1:0]);x=n[0];y=n[1];z=n[2];
+  }
+  if(S.length){const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const s of S)for(let k=0;k<3;k++)for(const t of[s[k],s[k+3]]){if(t<a[k])a[k]=t;if(t>b[k])b[k]=t}BB=[...a,...b]}
+}
+function draw3dOld(){
+  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,W=r.width,H=r.height;
+  if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+  cx.setTransform(d,0,0,d,0,0);cx.setLineDash([]);cx.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.documentElement),col=k=>cs.getPropertyValue(k).trim();
+  if(!S.length){cx.fillStyle=col('--mut');cx.font='13px sans-serif';cx.fillText('โหลดไฟล์ G-code เพื่อดูเส้นทาง',12,24);return}
+  const C=[0,1,2].map(k=>(BB[k]+BB[k+3])/2),ext=Math.max(BB[3]-BB[0],BB[4]-BB[1],BB[5]-BB[2],1),sc=zoom*Math.min(W,H)/(ext*1.25);
+  const ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
+  const P=(x,y,z)=>{x-=C[0];y-=C[1];z-=C[2];return[W/2+(x*ca-y*sa)*sc,H/2-(z*cp+(x*sa+y*ca)*sp)*sc]};
+  const st=Math.max(1,Math.ceil(S.length/30000));
+  const pass=(c,f,lw,dash)=>{cx.beginPath();for(let i=0;i<S.length;i+=st){const s=S[i];if(!f(s))continue;const a=P(s[0],s[1],s[2]),b=P(s[3],s[4],s[5]);cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1])}cx.setLineDash(dash);cx.strokeStyle=col(c);cx.lineWidth=lw;cx.stroke()};
+  const L=ext*.15;
+  [[L,0,0,'--bad'],[0,L,0,'--ok'],[0,0,L,'--ac']].forEach(([x,y,z,c])=>{const a=P(0,0,0),b=P(x,y,z);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.setLineDash([]);cx.strokeStyle=col(c);cx.lineWidth=2;cx.stroke()});
+  pass('--mut',s=>s[7]===0&&s[6]>=done,.6,[3,3]);
+  pass('--ac',s=>s[7]===1&&s[6]>=done,1,[]);
+  pass('--ok',s=>s[6]<done,2,[]);
+  let lo=0,hi=S.length;while(lo<hi){const m=(lo+hi)>>1;if(S[m][6]<done)lo=m+1;else hi=m}
+  if(lo>0){const s=S[lo-1],p=P(s[3],s[4],s[5]);cx.beginPath();cx.arc(p[0],p[1],5,0,7);cx.fillStyle=col('--wr');cx.fill()}
+}
+function renderOld(){
+  let h='';
+  for(let i=Math.max(0,done-3);i<Math.min(file.length,done+9);i++)h+=`<div class="${i<done?'dn':i===done?'cur':''}">${String(i+1).padStart(5)}  ${esc(file[i])}</div>`;
+  $('gl').innerHTML=h||'โหลดไฟล์เพื่อแสดง G-code';draw3d()
+}
+function sched(){if(!tmr)tmr=setTimeout(()=>{tmr=0;render()},120)}
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pit=Math.max(0,Math.min(1.5708,pit+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];draw3d()};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.onwheel=e=>{e.preventDefault();zoom*=e.deltaY<0?1.15:.87;draw3d()};
+$('vIso').onclick=()=>{yaw=-0.7;pit=0.9;zoom=1;draw3d()};
+$('vTop').onclick=()=>{yaw=0;pit=1.5708;zoom=1;draw3d()};
+$('vFr').onclick=()=>{yaw=0;pit=0;zoom=1;draw3d()};
+$('vZi').onclick=()=>{zoom*=1.3;draw3d()};
+$('vZo').onclick=()=>{zoom/=1.3;draw3d()};
+addEventListener('resize',draw3d);
+
+/* v3: preview simulation, pan/zoom, new path builder */
+let T=[],total=0,panX=0,panY=0,mode='rot',nm=[],Wk=null,rdir=-1,rAuto=0,stk=null,zs=0,fileTop=null,tipR=.25;
+const pv={on:false,t:0,sp:20,pos:null,idx:-1},ptr=new Map();let last=0;
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return h?h+':'+String(m).padStart(2,'0')+':'+String(c).padStart(2,'0'):m+':'+String(c).padStart(2,'0')};
+const rxI={I:/I\s*(-?[\d.]+)/,J:/J\s*(-?[\d.]+)/,K:/K\s*(-?[\d.]+)/,R:/R\s*(-?[\d.]+)/,P:/P\s*(-?[\d.]+)/,S:/S\s*(-?[\d.]+)/};
+/* G2/G3 -> short chords (G17/18/19, centre by I J K or R, helical third axis); returns points [x,y,z,fraction] */
+function arcPts(p,n,l,pl,g,mm,ijAbs){
+  const pa=pl===17?[0,1,2]:pl===18?[2,0,1]:[1,2,0],nI=pl===17?['I','J']:pl===18?['I','K']:['J','K'];
+  const w=c=>{const m=l.match(rxI[c]);return m?+m[1]*mm:null};
+  const u0=p[pa[0]],v0=p[pa[1]],u1=n[pa[0]],v1=n[pa[1]];let cu,cv;const R=w('R');
+  if(R!==null){const dx=u1-u0,dy=v1-v0,d=Math.hypot(dx,dy);if(d<1e-9)return null;
+    const h=Math.sqrt(Math.max(0,R*R-d*d/4)),sg=(g===3?1:-1)*(R>0?1:-1);cu=(u0+u1)/2-sg*h*dy/d;cv=(v0+v1)/2+sg*h*dx/d}
+  else{const a=w(nI[0]),b=w(nI[1]);if(a===null&&b===null)return null;cu=ijAbs?(a||0):u0+(a||0);cv=ijAbs?(b||0):v0+(b||0)}
+  const r=Math.hypot(u0-cu,v0-cv);if(r<1e-9)return null;
+  const a0=Math.atan2(v0-cv,u0-cu),a1=Math.atan2(v1-cv,u1-cu);let sw=a1-a0;
+  if(g===3){while(sw<=1e-9)sw+=2*Math.PI}else{while(sw>=-1e-9)sw-=2*Math.PI}
+  const st=Math.min(Math.PI/18,2*Math.acos(Math.max(-1,Math.min(1,1-.02/r)))||Math.PI/18),N=Math.max(1,Math.min(2000,Math.ceil(Math.abs(sw)/st))),out=[];
+  for(let j=1;j<=N;j++){const t=j/N,a=a0+sw*t,q=[0,0,0];
+    q[pa[0]]=cu+r*Math.cos(a);q[pa[1]]=cv+r*Math.sin(a);q[pa[2]]=p[pa[2]]+(n[pa[2]]-p[pa[2]])*t;
+    if(j===N){q[0]=n[0];q[1]=n[1];q[2]=n[2]}q.push(t);out.push(q)}
+  return out
+}
+function buildPath(){
+  S=[];pv.on=false;pv.t=0;pv.pos=null;pv.idx=-1;done=0;tailDw=0;
+  nm=names.slice(3,+$('nax').value).filter(a=>!'XYZ'.includes(a));fillRot();const er=nm.map(a=>new RegExp(a+'\\s*(-?[\\d.]+)'));
+  let x=0,y=0,z=0,abs=true,mm=1,g=0,f=1000,ex=nm.map(()=>0),pl=17,ijAbs=false,dw=0;
+  for(let i=0;i<file.length;i++){
+    let l=file[i].toUpperCase();
+    if(/G9[01]\.1/.test(l)){ijAbs=/G90\.1/.test(l);l=l.replace(/G9[01]\.1/g,'')}
+    const gs=[...l.matchAll(/G0*(\d+)/g)].map(m=>+m[1]);
+    if(gs.includes(4)){const pm=l.match(rxI.P),sm=l.match(rxI.S);dw+=sm?+sm[1]:pm?(fw==='marlin'?+pm[1]/1000:+pm[1]):0}
+    if(gs.some(n=>[10,28,53,92].includes(n)))continue;
+    for(const n of gs){if(n===90)abs=true;else if(n===91)abs=false;else if(n===20)mm=25.4;else if(n===21)mm=1;else if(n>=17&&n<=19)pl=n;else if(n<4)g=n}
+    const fm=l.match(/F\s*([\d.]+)/);if(fm)f=+fm[1]*mm;
+    const v=['X','Y','Z'].map(a=>{const m=l.match(rx[a]);return m?+m[1]*mm:null});
+    const ev=er.map(r=>{const m=l.match(r);return m?+m[1]:null});
+    const arc=(g===2||g===3)&&/[IJKR]\s*-?[\d.]/.test(l);
+    if(v.every(t=>t===null)&&ev.every(t=>t===null)&&!arc)continue;
+    const p=[x,y,z],n=v.map((t,k)=>t===null?p[k]:abs?t:p[k]+t),e2=ev.map((t,k)=>t===null?ex[k]:abs?t:ex[k]+t);
+    const ap=arc?arcPts(p,n,l,pl,g,mm,ijAbs):null;
+    if(ap){
+      let px=x,py=y,pz=z,pe=ex;
+      for(const q of ap){const ee=ex.map((a,k)=>a+(e2[k]-a)*q[3]),dd=Math.hypot(q[0]-px,q[1]-py,q[2]-pz);
+        S.push([px,py,pz,q[0],q[1],q[2],i,1,dd,f,pe,ee,dw,Math.hypot(...ee.map((t,k)=>t-pe[k]))]);dw=0;px=q[0];py=q[1];pz=q[2];pe=ee}
+      x=n[0];y=n[1];z=n[2];ex=e2;continue}
+    const dd=Math.hypot(n[0]-x,n[1]-y,n[2]-z);
+    S.push([x,y,z,n[0],n[1],n[2],i,g?1:0,dd,f,ex,e2,dw,Math.hypot(...e2.map((t,k)=>t-ex[k]))]);dw=0;x=n[0];y=n[1];z=n[2];ex=e2;
+  }
+  tailDw=dw;
+  if(S.length){const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];for(const s of S)for(let k=0;k<3;k++)for(const t of[s[k],s[k+3]]){if(t<a[k])a[k]=t;if(t>b[k])b[k]=t}BB=[...a,...b]}
+  buildWork();computeTimes();setPlay();render();
+}
+
+/* rotary: the tool stays where it is and the work turns with the rotary word, so the path is drawn in the work's own frame
+   (each point turned back by its own A) and shown turned by the current A, like the simulator in the cutting program */
+function fillRot(){const r=$('rNm'),v=r.value;r.innerHTML=nm.map((a,i)=>`<option value="${i}">${a}</option>`).join('')||'<option value="-1">—</option>';r.value=nm.length?(+v>=0&&+v<nm.length?v:0):-1;$('rotRow').classList.toggle('hide',!nm.length&&+$('nax').value<4)}
+function plane(c,x,y,z){return c==='x'?[x,y,z]:c==='y'?[y,z,x]:[z,x,y]} /* [axial, m1, m2] */
+function buildWork(){
+  const ax=$('rAx').value,k=+$('rNm').value;Wk=null;stk=null;zs=0;
+  if(!S.length||!ax||!(k>=0))return;
+  // Z0 on the top of the bar: the axis is one bar radius below Z0. The radius is the field, or is found from the deepest cut (the thinnest part of the work is almost on the axis)
+  if(ax!=='z'){const zm=$('rZ').value,top=zm==='top'||(zm==='auto'&&fileTop===true);
+    if(top){const dia=+$('rR').value;if(dia>0)zs=dia/2;else{let mn=1e9;for(const s of S)if(s[7])mn=Math.min(mn,s[2],s[5]);zs=mn<1e8?Math.max(0,-mn)+tipR:0}}}
+  Wk=new Float32Array(S.length*6);
+  for(let i=0;i<S.length;i++){const s=S[i];for(let w=0;w<2;w++){
+    const A=(w?s[11]:s[10])[k]||0,th=-rdir*A*Math.PI/180,c=Math.cos(th),n=Math.sin(th),[a,m1,m2]=plane(ax,w?s[3]:s[0],w?s[4]:s[1],(w?s[5]:s[2])+zs),o=i*6+w*3;
+    Wk[o]=a;Wk[o+1]=m1*c-m2*n;Wk[o+2]=m1*n+m2*c}}
+  // the bar: its radius is where the cutter has gone deepest out, its length is the cut in the axial direction
+  let lo=1e9,hi=-1e9,R=0;for(const s of S){if(!s[7])continue;for(const t of[0,3]){const[a,m1,m2]=plane(ax,s[t],s[t+1],s[t+2]+zs);if(a<lo)lo=a;if(a>hi)hi=a;R=Math.max(R,Math.hypot(m1,m2))}}
+  rAuto=zs>0?zs:R;stk=hi>lo?{lo,hi}:null
+}
+function curA(){
+  const k=+$('rNm').value;if(!(k>=0))return 0;
+  if(connected&&lastPos.length){const i=axes().indexOf(nm[k]);return i>=0?lastPos[i]||0:0}
+  if(pv.pos&&pv.idx>=0)return base[3+k]||0;
+  let lo=0,hi=S.length;while(lo<hi){const q=(lo+hi)>>1;if(S[q][6]<done)lo=q+1;else hi=q}
+  return lo>0?(S[lo-1][11][k]||0):0
+}
+['rAx','rNm','rZ'].forEach(i=>$(i).onchange=()=>{buildWork();draw3d()});
+function setDir(d){rdir=d;$('rDir').textContent=rdir<0?'ทิศ: กลับ (A+ ตามเข็ม)':'ทิศ: ปกติ (A+ ทวนเข็ม)';try{localStorage.setItem('rdir',rdir)}catch{}}
+$('rDir').onclick=()=>{setDir(-rdir);buildWork();draw3d()};
+try{const d=+localStorage.getItem('rdir');if(d===1||d===-1){rdir=d;$('rDir').textContent=rdir<0?'ทิศ: กลับ (A+ ตามเข็ม)':'ทิศ: ปกติ (A+ ทวนเข็ม)'}}catch{}
+$('rMach').onchange=()=>draw3d();$('rR').oninput=()=>{buildWork();draw3d()};
+function computeTimes(){
+  const rp=+$('rapid').value||3000,rotT=$('tRot').checked;T=new Float64Array(S.length+1);let t=0;
+  for(let i=0;i<S.length;i++){const s=S[i],f=s[7]?s[9]:rp;T[i]=t;const len=rotT?Math.hypot(s[8],s[13]||0):(s[8]||s[13]||0);t+=(s[12]||0)+(f>0?len/f*60:0)}
+  t+=tailDw;T[S.length]=t;total=t;$('pTime').textContent=fmt(pv.t)+' / '+fmt(total);updTime()
+}
+function setPlay(){$('pPlay').textContent=pv.on?'⏸ พัก':'▶ เล่น'}
+function pvAt(t){
+  if(!S.length)return;
+  let lo=0,hi=S.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(T[m]<=t)lo=m;else hi=m-1}
+  const s=S[lo],du=T[lo+1]-T[lo],u=du>0?Math.min(1,(t-T[lo])/du):1,L=(a,b)=>a+(b-a)*u;
+  pv.idx=lo;pv.pos=[L(s[0],s[3]),L(s[1],s[4]),L(s[2],s[5])];
+  done=t>=total?file.length:t<=0?0:s[6];
+  base=[...pv.pos,...s[10].map((a,k)=>L(a,s[11][k]))];refreshDro();
+  $('scrub').value=total?t/total*1000:0;$('pTime').textContent=fmt(t)+' / '+fmt(total);updTime();
+  render();
+}
+function tick(ts){
+  if(!pv.on)return;
+  pv.t+=Math.min(.1,(ts-last)/1000)*pv.sp;last=ts;
+  if(pv.t>=total){pv.t=total;pv.on=false;setPlay()}
+  pvAt(pv.t);if(pv.on)requestAnimationFrame(tick)
+}
+$('pPlay').onclick=()=>{
+  if(connected||run||!S.length)return;
+  if(pv.on)pv.on=false;else{if(pv.t>=total)pv.t=0;pv.on=true;last=performance.now();requestAnimationFrame(tick)}
+  setPlay()
+};
+$('pRst').onclick=()=>{pv.on=false;pv.t=0;setPlay();if(S.length)pvAt(0)};
+$('scrub').oninput=()=>{if(connected||run)return;pv.t=$('scrub').value/1000*total;pvAt(pv.t)};
+$('pSp').onclick=e=>{const b=e.target.closest('button');if(!b)return;pv.sp=+b.dataset.s;[...$('pSp').children].forEach(c=>c.classList.toggle('act',c===b))};
+$('rapid').onchange=()=>{const r=total?pv.t/total:0;computeTimes();pv.t=r*total;if(S.length)pvAt(pv.t)};
+
+function draw3d(){
+  const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,W=r.width,H=r.height;
+  if(cv.width!==Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+  cx.setTransform(d,0,0,d,0,0);cx.setLineDash([]);cx.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.documentElement),col=k=>cs.getPropertyValue(k).trim();
+  if(!S.length){cx.fillStyle=col('--mut');cx.font='13px sans-serif';cx.fillText('โหลดไฟล์ G-code เพื่อดูเส้นทางและพรีวิว',12,24);return}
+  const ax=$('rAx').value,rot=!!Wk,phi=rot?rdir*curA()*Math.PI/180:0,cA=Math.cos(phi),sA=Math.sin(phi);
+  // the view is framed on the work as it stands (turned work, plus the bar when it is shown)
+  const zz=rot?zs:0,R0=rot?(+$('rR').value>0?+$('rR').value/2:rAuto):0,mach=rot&&ax&&$('rMach').checked&&stk&&R0>0;
+  let bb=BB;if(rot){const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9],ext1=(x,y,z)=>{for(const[k,t]of[[0,x],[1,y],[2,z]]){if(t<a[k])a[k]=t;if(t>b[k])b[k]=t}};
+    const[ia,i1,i2]=ax==='x'?[0,1,2]:ax==='y'?[1,2,0]:[2,0,1],e=[0,0,0];const cl=mach?48:0;for(const t of[stk?stk.lo-cl:0,stk?stk.hi+2:0])for(const sg of[-1,1])for(const u of[i1,i2]){const q=[0,0,0];q[u]=sg*R0*(mach?1.9:1);q[ia]=t;ext1(...q)}
+    if(!stk)for(const k of[0,1,2]){a[k]=Math.min(a[k],BB[k]);b[k]=Math.max(b[k],BB[k+3])}
+    bb=a[0]<1e8?[...a,...b]:BB}
+  const C=[0,1,2].map(k=>(bb[k]+bb[k+3])/2),ext=Math.max(bb[3]-bb[0],bb[4]-bb[1],bb[5]-bb[2],1),sc=zoom*Math.min(W,H)/(ext*1.25);
+  const ca=Math.cos(yaw),sa=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
+  const P=(x,y,z)=>{x-=C[0];y-=C[1];z-=C[2];return[W/2+panX+(x*ca-y*sa)*sc,H/2+panY-(z*cp+(x*sa+y*ca)*sp)*sc]};
+  const PZ=(x,y,z)=>P(x,y,z+zz);
+  const turned=(a,m1,m2)=>{const p=m1*cA-m2*sA,q=m1*sA+m2*cA;return ax==='x'?P(a,p,q):ax==='y'?P(q,a,p):P(p,q,a)}; // work frame -> machine frame at the current rotary angle
+  const pt=(i,w)=>{if(rot){const o=i*6+w*3;return turned(Wk[o],Wk[o+1],Wk[o+2])}const s=S[i],o=w*3;return P(s[o],s[o+1],s[o+2])};
+  const st=Math.max(1,Math.ceil(S.length/30000));
+  const pass=(c,f,lw,dash)=>{cx.beginPath();for(let i=0;i<S.length;i+=st){const s=S[i];if(!f(s))continue;const a=pt(i,0),b=pt(i,1);cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1])}cx.setLineDash(dash);cx.strokeStyle=col(c);cx.lineWidth=lw;cx.stroke()};
+  const L=ext*.15;
+  [[L,0,0,'--bad'],[0,L,0,'--ok'],[0,0,L,'--ac']].forEach(([x,y,z,c])=>{const a=P(0,0,0),b=P(x,y,z);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.setLineDash([]);cx.strokeStyle=col(c);cx.lineWidth=2;cx.stroke()});
+  if(mach){ // chuck (does not turn visibly) and the bar with lines that turn with the work
+    const lo=stk.lo-4,hi=stk.hi+2,N=12,ring=(a,rad,ph)=>{cx.beginPath();for(let k=0;k<=36;k++){const t=k/36*2*Math.PI+ph,q=turned(a,rad*Math.cos(t),rad*Math.sin(t));k?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])}cx.stroke()};
+    cx.setLineDash([]);cx.strokeStyle=col('--bd');cx.lineWidth=1;
+    const ph0=0;for(const a of[lo,(lo*3+hi)/4,(lo+hi)/2,(lo+hi*3)/4,hi])ring(a,R0,ph0);
+    cx.beginPath();for(let k=0;k<N;k++){const t=k/N*2*Math.PI+ph0,a0=turned(lo,R0*Math.cos(t),R0*Math.sin(t)),a1=turned(hi,R0*Math.cos(t),R0*Math.sin(t));cx.moveTo(a0[0],a0[1]);cx.lineTo(a1[0],a1[1])}cx.stroke();
+    cx.strokeStyle=col('--mut');cx.lineWidth=1.5;const c0=lo-8,c1=lo-48,CR=R0*1.9;
+    for(const a of[c0,c1])ring(a,CR,0);cx.beginPath();for(let k=0;k<8;k++){const t=k/8*2*Math.PI,q0=turned(c0,CR*Math.cos(t),CR*Math.sin(t)),q1=turned(c1,CR*Math.cos(t),CR*Math.sin(t));cx.moveTo(q0[0],q0[1]);cx.lineTo(q1[0],q1[1])}cx.stroke()}
+  pass('--mut',s=>s[7]===0&&s[6]>=done,.6,[3,3]);
+  pass('--ac',s=>s[7]===1&&s[6]>=done,1,[]);
+  pass('--ok',s=>s[6]<done&&(s[7]===1||!rot),2,[]);
+  let m;
+  if(pv.pos&&pv.idx>=0){
+    const s=S[pv.idx],a=P(s[0],s[1],s[2]);m=PZ(pv.pos[0]+vo[0],pv.pos[1]+vo[1],pv.pos[2]+vo[2]);
+    if(!rot){cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(m[0],m[1]);cx.setLineDash([]);cx.strokeStyle=col('--ok');cx.lineWidth=2;cx.stroke()}
+  }else{
+    let lo=0,hi=S.length;while(lo<hi){const q=(lo+hi)>>1;if(S[q][6]<done)lo=q+1;else hi=q}
+    if(lo>0){const s=S[lo-1];m=PZ(s[3],s[4],s[5])}
+  }
+  if(!m&&!connected)m=PZ(vo[0],vo[1],vo[2]);
+  if(m){ // the tool stays put: a spindle above the tip, and the point
+    cx.beginPath();cx.moveTo(m[0],m[1]);cx.lineTo(m[0],m[1]-Math.min(70,ext*.35*sc));cx.setLineDash([]);cx.strokeStyle=col('--wr');cx.lineWidth=3;cx.stroke();
+    cx.beginPath();cx.arc(m[0],m[1],5,0,7);cx.fillStyle=col('--wr');cx.fill()}
+}
+function zoomAt(k,qx,qy){const r=cv.getBoundingClientRect(),a=qx-r.width/2,b=qy-r.height/2;panX=a-(a-panX)*k;panY=b-(b-panY)*k;zoom*=k}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY,e.button])};
+cv.onpointermove=e=>{
+  const p=ptr.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p[0],dy=e.clientY-p[1],r=cv.getBoundingClientRect();
+  if(ptr.size===1){
+    if(mode==='pan'||e.shiftKey||p[2]===1||p[2]===2){panX+=dx;panY+=dy}
+    else{yaw+=dx*.01;pit=Math.max(-1.5708,Math.min(1.5708,pit+dy*.01))}
+  }else if(ptr.size===2){
+    const o=[...ptr].find(([id])=>id!==e.pointerId)[1];
+    const d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);
+    if(d0>0)zoomAt(d1/d0,(e.clientX+o[0])/2-r.left,(e.clientY+o[1])/2-r.top);
+    panX+=dx/2;panY+=dy/2
+  }
+  p[0]=e.clientX;p[1]=e.clientY;draw3d()
+};
+cv.onpointerup=cv.onpointercancel=e=>ptr.delete(e.pointerId);
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.15:.87,e.clientX-r.left,e.clientY-r.top);draw3d()};
+const view=(y,p)=>()=>{yaw=y;pit=p;draw3d()};
+$('vIso').onclick=()=>{yaw=-0.7;pit=0.9;zoom=1;panX=panY=0;draw3d()};
+$('vTop').onclick=view(0,1.5708);$('vBt').onclick=view(0,-1.5708);$('vFr').onclick=view(0,0);
+$('vBk').onclick=view(Math.PI,0);$('vL').onclick=view(Math.PI/2,0);$('vR').onclick=view(-Math.PI/2,0);
+$('vFit').onclick=()=>{zoom=1;panX=panY=0;draw3d()};
+$('vMode').onclick=()=>{mode=mode==='rot'?'pan':'rot';$('vMode').textContent='ลาก: '+(mode==='rot'?'หมุน':'เลื่อน')};
+$('vZi').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(1.3,r.width/2,r.height/2);draw3d()};
+$('vZo').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(1/1.3,r.width/2,r.height/2);draw3d()};
+let vo=[0,0,0,0,0,0,0],base=[];
+function refreshDro(){setDro(Array.from({length:7},(_,i)=>(base[i]||0)+(vo[i]||0)))}
+$('stpg').onchange=e=>{$('step').value=e.target.value};
+
+/* port combo */
+let ports=[],selPort=null;
+const VND={'1A86':'CH340','10C4':'CP210x','0403':'FTDI','2341':'Arduino','2A03':'Arduino','303A':'ESP32 USB','0483':'STM32'};
+async function listPorts(){
+  if(!('serial' in navigator))return;
+  try{ports=await navigator.serial.getPorts()}catch{ports=[]}
+  const s=$('portSel');
+  s.innerHTML='<option value="">— เลือกพอร์ต —</option>'+ports.map((p,i)=>{
+    const f=p.getInfo(),h=n=>n==null?'?':n.toString(16).padStart(4,'0').toUpperCase(),v=h(f.usbVendorId);
+    return `<option value="${i}">พอร์ต ${i+1} — ${VND[v]||'Serial'} (${v}:${h(f.usbProductId)})</option>`}).join('');
+  const k=ports.indexOf(selPort);s.value=k>=0?k:(ports.length===1?0:'');
+}
+$('portSel').onchange=()=>{selPort=ports[$('portSel').value]||null};
+$('addPort').onclick=async()=>{try{selPort=await navigator.serial.requestPort();await listPorts()}catch{}};
+if('serial' in navigator){navigator.serial.addEventListener('connect',listPorts);navigator.serial.addEventListener('disconnect',listPorts);listPorts()}
+/* v4: scrollable G-code list, click to seek / start from line */
+const LH=18;let sl=0,autoF=true,aT=0,lp=false;
+function drawList(){
+  const g=$('gl'),n=file.length;$('gs').style.height=n*LH+'px';
+  const a=Math.max(0,Math.floor(g.scrollTop/LH)-5),b=Math.min(n,Math.ceil((g.scrollTop+g.clientHeight)/LH)+5);
+  let h='';for(let i=a;i<b;i++)h+=`<div data-i="${i}" class="${i<done?'dn':i===done?'cur':''}">${String(i+1).padStart(6)}  ${esc(file[i])}</div>`;
+  $('gr').style.top=a*LH+'px';$('gr').innerHTML=n?h:'โหลดไฟล์เพื่อแสดง G-code';
+}
+function render(){
+  const g=$('gl');
+  if(autoF&&file.length){const y=Math.max(0,done*LH-g.clientHeight/2);if(Math.abs(g.scrollTop-y)>LH){lp=true;g.scrollTop=y;setTimeout(()=>lp=false,60)}}
+  drawList();draw3d()
+}
+$('gl').onscroll=()=>{if(!lp){autoF=false;clearTimeout(aT);aT=setTimeout(()=>autoF=true,2500)}drawList()};
+function preamble(n){
+  const m={},re=/\b(G9[01]|G2[01]|G1[789]|G5[4-9]|G9[34])\b/g,grp=t=>{const k=+t.slice(1);return k>=90&&k<=91?'d':k>=20&&k<=21?'u':k>=17&&k<=19?'p':k>=54&&k<=59?'w':'f'};
+  let F=null;
+  for(let i=0;i<n;i++){const l=file[i].toUpperCase();for(const t of l.match(re)||[])m[grp(t)]=t;const f=l.match(/F\s*([\d.]+)/);if(f)F=f[1]}
+  return Object.values(m).join(' ')+(F?' F'+F:'')
+}
+function gotoLine(i){
+  if(run){log('กำลังรันงาน: เลือกบรรทัดไม่ได้','er');return}
+  pv.on=false;setPlay();sl=i;if(!jRun){jEndAt=0;jInfo=null}
+  if(S.length&&!connected){
+    let lo=0,hi=S.length-1;while(lo<hi){const m=(lo+hi)>>1;if(S[m][6]>=i)hi=m;else lo=m+1}
+    pv.t=S[lo][6]>=i?T[lo]:total;pvAt(pv.t)
+  }
+  done=i;$('prog').value=i;render()
+}
+$('gr').onclick=e=>{const r=e.target.closest('[data-i]');if(r)gotoLine(+r.dataset.i)};
+buildJog();render();
+
+/* ================= job timing, run log ================= */
+let jl=[],jT0=Date.now(),jErr=0,jRun=0,jAcc=0,jSeg=0,jStartAt=0,jEndAt=0,jInfo=null,jSamp=0,kAuto=0,jDrop=0;
+const K=()=>Math.max(.2,+$('tk').value||1);
+const tsx=ms=>new Date(ms-new Date().getTimezoneOffset()*60000).toISOString().replace('T',' ').slice(0,23);
+function jlog(k,t,tx){if(tx&&!$('lgD').checked)return;jl.push([Date.now(),k,t]);if(jl.length>300000){jl.splice(0,100000);jDrop+=100000}}
+function tDone(){if(!S.length)return 0;let lo=0,hi=S.length;while(lo<hi){const q=(lo+hi)>>1;if(S[q][6]<done)lo=q+1;else hi=q}return lo>=S.length?total:T[lo]}
+function jStart(){jStartAt=Date.now();jEndAt=0;jAcc=0;jSeg=Date.now();jRun=1;jInfo=null;kAuto=0;jSamp=Date.now();
+  jlog('EVT',`เริ่มงาน ${fname} จากบรรทัด ${sl+1} จาก ${file.length} · เวลาประมาณ ${fmt(total*K())} · Feed ${ovF}%`);updTime()}
+function jPause(p){if(!jRun)return;if(p){jAcc+=Date.now()-jSeg;jSeg=0;jlog('EVT','พัก')}else{jSeg=Date.now();jlog('EVT','ทำต่อ')}updTime()}
+function jEnd(reason){
+  if(!jRun)return;jAcc+=jSeg?Date.now()-jSeg:0;jSeg=0;jRun=0;jEndAt=Date.now();
+  jInfo={reason,el:jAcc/1000,est:total*K(),err:jErr,line:done};
+  jlog('EVT',`${reason} · ใช้เวลา ${fmt(jAcc/1000)} · บรรทัด ${Math.min(done,file.length)}/${file.length} · error ${jErr}`);updTime();
+  if($('lgA').checked)saveLog()
+}
+function updTime(){
+  const ids=['tTot','tEl','tRem','tEta'];
+  if(!total){ids.forEach(i=>$(i).textContent='-');return}
+  const k=K();let el=0,rem=0,tot=0,eta='-',lab='ผ่านไป (พรีวิว)',note='คำนวณจากฟีด/Rapid ไม่รวมความเร่ง ตอนรันจริงจะปรับตามความเร็วจริงให้เอง';
+  if(jRun){
+    el=(jAcc+(jSeg?Date.now()-jSeg:0))/1000;const td=tDone();let kk=k;
+    if(td>20&&el>20){const r=el/td;kAuto=kAuto?kAuto*.9+r*.1:r;kk=Math.max(.3,Math.min(4,kAuto));note='ปรับตามความเร็วจริงแล้ว ×'+kk.toFixed(2)}
+    rem=Math.max(0,(total-td)*kk);tot=el+rem;lab='ทำงานมาแล้ว';
+    if(jSeg)eta=new Date(Date.now()+rem*1000).toTimeString().slice(0,5)
+  }else if(jEndAt&&jInfo){el=jInfo.el;tot=el;rem=0;lab='ใช้เวลาจริง';note='งานจบ: '+jInfo.reason}
+  else if(connected||sl>0){const td=tDone();el=0;rem=Math.max(0,(total-td)*k);tot=total*k;lab='ผ่านไป'}
+  else{tot=total*k;el=pv.t*k;rem=Math.max(0,tot-el)}
+  $('tTot').textContent=fmt(tot);$('tEl').textContent=fmt(el);$('tRem').textContent=fmt(rem);$('tEta').textContent=eta;$('tElL').textContent=lab;$('tNote').textContent=note
+}
+$('tk').onchange=updTime;$('tRot').onchange=()=>{const r=total?pv.t/total:0;computeTimes();pv.t=r*total;if(S.length)pvAt(pv.t)};
+setInterval(()=>{
+  updTime();
+  if(jRun&&Date.now()-jSamp>=10000){jSamp=Date.now();
+    jlog('STAT',`บรรทัด ${Math.min(done,file.length)}/${file.length} state=${$('state').textContent} pos=${lastPos.map(v=>(+v).toFixed(3)).join(',')} feed=${ovF}%`+(tmp.t!=null?` T=${tmp.t}/${tmp.tt??'-'} B=${tmp.b??'-'}/${tmp.bt??'-'}`:'')+(fw==='marlin'?` fan=${fan.join('/')}`:'')+(gst.f!=null&&fw==='grbl'?` F=${Math.round(gst.f)} S=${Math.round(gst.s||0)}`:''))}
+  $('lgInfo').textContent=`ล็อก ${jl.length.toLocaleString()} รายการ`+(jDrop?` (ตัดของเก่าทิ้ง ${jDrop.toLocaleString()})`:'')
+},500);
+function saveLog(){
+  if(!jl.length){$('lgInfo').textContent='ยังไม่มีล็อกให้บันทึก';return}
+  const e=jEndAt&&jInfo,H=['CNC / 3D Serial — ล็อกการทำงาน','ไฟล์งาน: '+fname+` (${file.length.toLocaleString()} บรรทัด)`,'เฟิร์มแวร์: '+(fw||'-')+(fl?' ('+fl+')':'')+' · แกน: '+axes().join(''),
+    'เชื่อมต่อ: '+tsx(jT0),'เริ่มงาน: '+(jStartAt?tsx(jStartAt):'ยังไม่ได้เริ่ม'),'จบงาน: '+(e?tsx(jEndAt)+' ('+jInfo.reason+')':(jRun?'กำลังทำงาน':'-')),
+    'เวลาทำงานจริง: '+(e?fmt(jInfo.el):jRun?fmt((jAcc+(jSeg?Date.now()-jSeg:0))/1000)+' (ยังไม่จบ)':'-'),'เวลาประมาณจากไฟล์: '+fmt(total*K()),'error ที่ได้รับ: '+jErr,
+    ...(jDrop?['หมายเหตุ: ตัดรายการเก่าทิ้ง '+jDrop+' รายการเพราะยาวเกิน']:[]),'','เวลา\tชนิด\tข้อความ'];
+  const rows=jl.map(r=>tsx(r[0])+'\t'+r[1]+'\t'+r[2]);
+  saveBlob(`${fname}_log_${tsx(Date.now()).replace(/[: ]/g,'-').slice(0,19)}.txt`,new Blob([H.join('\n')+'\n',rows.join('\n'),'\n'],{type:'text/plain'}),$('lgInfo'))
+}
+$('lgSave').onclick=saveLog;
+$('lgClr').onclick=()=>{jl=[];jErr=0;jDrop=0;$('lgInfo').textContent='ล้างล็อกแล้ว'};
+
+/* ================= saving files (browser download, or the Android bridge) ================= */
+async function saveBlob(name,blob,out){
+  const say=t=>{(out||$('xInfo')).textContent=t;log(t)};
+  if(window.Android&&Android.saveBegin){
+    try{
+      if(!Android.saveBegin(name,blob.type||'application/octet-stream'))throw new Error('สร้างไฟล์ในโฟลเดอร์ ดาวน์โหลด ไม่ได้');
+      const CH=1<<20;
+      for(let o=0;o<blob.size;o+=CH){
+        const u=new Uint8Array(await blob.slice(o,o+CH).arrayBuffer());let t='';
+        for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+        Android.saveChunk(btoa(t));say(`กำลังบันทึก ${name} ${Math.min(100,Math.round((o+CH)/blob.size*100))}%`)}
+      say('บันทึกแล้ว: '+Android.saveEnd())
+    }catch(e){try{Android.saveEnd()}catch{}say('บันทึกไม่สำเร็จ: '+e.message)}
+    return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},5000);say('บันทึกแล้ว: '+name+' ('+(blob.size/1048576).toFixed(2)+' MB)')
+}
+
+/* ================= export: 3D DXF polylines and G1 tube models ================= */
+function expCtx(){return{work:$('xfm').value==='work'&&!!Wk,ax:$('rAx').value,k:+$('rNm').value,z0:zs}}
+function ept(s,w,c){
+  if(!c.work)return w?[s[3],s[4],s[5]]:[s[0],s[1],s[2]];
+  const A=(w?s[11]:s[10])[c.k]||0,th=-rdir*A*Math.PI/180,co=Math.cos(th),si=Math.sin(th),
+    [a,m1,m2]=plane(c.ax,w?s[3]:s[0],w?s[4]:s[1],(w?s[5]:s[2])+c.z0),p=m1*co-m2*si,q=m1*si+m2*co;
+  return c.ax==='x'?[a,p,q]:c.ax==='y'?[q,a,p]:[p,q,a]
+}
+function runsOf(cutOnly,c){
+  const out=[];let cur=null;
+  for(const s of S){const cut=s[7]===1;
+    if(cutOnly&&!cut){cur=null;continue}
+    if(!cur||cur.cut!==cut){cur={cut,pts:[ept(s,0,c)]};out.push(cur)}
+    const q=ept(s,1,c),L=cur.pts[cur.pts.length-1];
+    if(q[0]!==L[0]||q[1]!==L[1]||q[2]!==L[2])cur.pts.push(q)}
+  return out.filter(r=>r.pts.length>=2)
+}
+function dp(pts,tol){ // Douglas-Peucker, iterative
+  const n=pts.length;if(!(tol>0)||n<3)return pts;
+  const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const st=[[0,n-1]],t2=tol*tol;
+  while(st.length){const[a,b]=st.pop(),A=pts[a],B=pts[b],dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],L2=dx*dx+dy*dy+dz*dz;let md=0,mi=-1;
+    for(let i=a+1;i<b;i++){const P=pts[i];let t=L2?((P[0]-A[0])*dx+(P[1]-A[1])*dy+(P[2]-A[2])*dz)/L2:0;t=t<0?0:t>1?1:t;
+      const ex=A[0]+t*dx-P[0],ey=A[1]+t*dy-P[1],ez=A[2]+t*dz-P[2],d=ex*ex+ey*ey+ez*ez;if(d>md){md=d;mi=i}}
+    if(mi>=0&&md>t2){keep[mi]=1;st.push([a,mi],[mi,b])}}
+  return pts.filter((_,i)=>keep[i])
+}
+function dxfBlob(withG0){
+  const c=expCtx(),tol=+$('xtol').value||0,runs=runsOf(!withG0,c).map(r=>({cut:r.cut,pts:dp(r.pts,tol)}));
+  if(!runs.length)throw new Error('ไม่พบเส้นทางในไฟล์');
+  const f=v=>v.toFixed(4),P=[];
+  P.push('0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSBASE\n10\n0.0\n20\n0.0\n30\n0.0\n0\nENDSEC\n');
+  P.push('0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLTYPE\n70\n1\n0\nLTYPE\n2\nCONTINUOUS\n70\n0\n3\nSolid line\n72\n65\n73\n0\n40\n0.0\n0\nENDTAB\n'
+    +'0\nTABLE\n2\nLAYER\n70\n'+(withG0?3:2)+'\n0\nLAYER\n2\n0\n70\n0\n62\n7\n6\nCONTINUOUS\n0\nLAYER\n2\nG1_CUT\n70\n0\n62\n5\n6\nCONTINUOUS\n'
+    +(withG0?'0\nLAYER\n2\nG0_RAPID\n70\n0\n62\n8\n6\nCONTINUOUS\n':'')+'0\nENDTAB\n0\nENDSEC\n');
+  P.push('0\nSECTION\n2\nENTITIES\n');let np=0,buf=[];
+  for(const r of runs){const L=r.cut?'G1_CUT':'G0_RAPID';np+=r.pts.length;
+    buf.push(`0\nPOLYLINE\n8\n${L}\n66\n1\n10\n0.0\n20\n0.0\n30\n0.0\n70\n8\n`);
+    for(const q of r.pts)buf.push(`0\nVERTEX\n8\n${L}\n10\n${f(q[0])}\n20\n${f(q[1])}\n30\n${f(q[2])}\n70\n32\n`);
+    buf.push(`0\nSEQEND\n8\n${L}\n`);
+    if(buf.length>20000){P.push(buf.join(''));buf=[]}}
+  P.push(buf.join(''));P.push('0\nENDSEC\n0\nEOF\n');
+  const nc=runs.filter(r=>r.cut).length;
+  return{blob:new Blob(P,{type:'application/dxf'}),info:`DXF ${withG0?'(G0+G1)':'(เฉพาะ G1)'}: ${nc.toLocaleString()} เส้นตัด`+(withG0?` + ${(runs.length-nc).toLocaleString()} เส้น G0`:'')+` · ${np.toLocaleString()} จุด · พิกัด${c.work?'ชิ้นงานจริง':'ดิบ'}`}
+}
+function tubeBuild(runs,r,N){
+  let V=0,Tn=0;for(const p of runs){V+=p.length*N+2*(N+1);Tn+=(p.length-1)*N*2+2*N}
+  if(V>20e6)throw new Error('โมเดลใหญ่เกินไป ('+V.toLocaleString()+' จุด): เพิ่มค่า "ลดจุด" หรือลดจำนวนด้าน');
+  const pos=new Float32Array(V*3),nor=new Float32Array(V*3),idx=new Uint32Array(Tn*3),cs=[],sn=[];
+  for(let k=0;k<N;k++){cs.push(Math.cos(2*Math.PI*k/N));sn.push(Math.sin(2*Math.PI*k/N))}
+  let vo=0,io=0;
+  for(const p of runs){
+    const n=p.length,D=new Float64Array((n-1)*3);
+    for(let i=0;i<n-1;i++){const dx=p[i+1][0]-p[i][0],dy=p[i+1][1]-p[i][1],dz=p[i+1][2]-p[i][2],l=Math.hypot(dx,dy,dz)||1;D[i*3]=dx/l;D[i*3+1]=dy/l;D[i*3+2]=dz/l}
+    let tx=D[0],ty=D[1],tz=D[2],ax=Math.abs(tx)<.9?1:0,ay=ax?0:1,az=0,nx=ay*tz-az*ty,ny=az*tx-ax*tz,nz=ax*ty-ay*tx,l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;
+    const base=vo;
+    for(let i=0;i<n;i++){
+      if(i===0){tx=D[0];ty=D[1];tz=D[2]}else if(i===n-1){tx=D[(n-2)*3];ty=D[(n-2)*3+1];tz=D[(n-2)*3+2]}
+      else{tx=D[(i-1)*3]+D[i*3];ty=D[(i-1)*3+1]+D[i*3+1];tz=D[(i-1)*3+2]+D[i*3+2];l=Math.hypot(tx,ty,tz);if(l<1e-9){tx=D[i*3];ty=D[i*3+1];tz=D[i*3+2]}else{tx/=l;ty/=l;tz/=l}}
+      const dd=nx*tx+ny*ty+nz*tz;nx-=dd*tx;ny-=dd*ty;nz-=dd*tz;l=Math.hypot(nx,ny,nz);
+      if(l<1e-9){ax=Math.abs(tx)<.9?1:0;ay=ax?0:1;az=0;nx=ay*tz-az*ty;ny=az*tx-ax*tz;nz=ax*ty-ay*tx;l=Math.hypot(nx,ny,nz)}
+      nx/=l;ny/=l;nz/=l;
+      const bx=ty*nz-tz*ny,by=tz*nx-tx*nz,bz=tx*ny-ty*nx;let sc=1;
+      if(i>0&&i<n-1)sc=1/Math.max(.5,tx*D[i*3]+ty*D[i*3+1]+tz*D[i*3+2]);
+      for(let k=0;k<N;k++){const cx=cs[k]*nx+sn[k]*bx,cy=cs[k]*ny+sn[k]*by,cz=cs[k]*nz+sn[k]*bz,o=vo*3;
+        pos[o]=p[i][0]+r*sc*cx;pos[o+1]=p[i][1]+r*sc*cy;pos[o+2]=p[i][2]+r*sc*cz;nor[o]=cx;nor[o+1]=cy;nor[o+2]=cz;vo++}
+    }
+    for(let i=0;i<n-1;i++)for(let k=0;k<N;k++){const a=base+i*N+k,b=base+i*N+(k+1)%N,c2=a+N,d2=b+N;
+      idx[io++]=a;idx[io++]=b;idx[io++]=c2;idx[io++]=b;idx[io++]=d2;idx[io++]=c2}
+    // flat caps: own vertices so the normals stay straight
+    for(const[end,sg]of[[0,-1],[1,1]]){
+      const pi=end?n-1:0,ti=end?(n-2)*3:0,ring=base+pi*N,cen=vo,o=cen*3;
+      pos[o]=p[pi][0];pos[o+1]=p[pi][1];pos[o+2]=p[pi][2];nor[o]=sg*D[ti];nor[o+1]=sg*D[ti+1];nor[o+2]=sg*D[ti+2];vo++;
+      for(let k=0;k<N;k++){const q=(ring+k)*3,o2=vo*3;pos[o2]=pos[q];pos[o2+1]=pos[q+1];pos[o2+2]=pos[q+2];nor[o2]=nor[o]; nor[o2+1]=nor[o+1];nor[o2+2]=nor[o+2];vo++}
+      for(let k=0;k<N;k++){const a=cen+1+k,b=cen+1+(k+1)%N;if(end){idx[io++]=cen;idx[io++]=a;idx[io++]=b}else{idx[io++]=cen;idx[io++]=b;idx[io++]=a}}
+    }
+  }
+  return{pos,nor,idx}
+}
+function tubeMesh(){
+  const c=expCtx(),tol=+$('xtol').value||0,N=+$('tubeN').value,d=+$('tubeD').value;
+  if(!(d>0))throw new Error('ใส่ Ø ท่อก่อน');
+  const runs=runsOf(true,c).map(r=>dp(r.pts,tol)).filter(p=>p.length>=2);
+  if(!runs.length)throw new Error('ไม่พบเส้นตัด G1');
+  let pts=0;for(const p of runs)pts+=p.length;const tris=(pts-runs.length)*N*2+runs.length*N*2;
+  if(tris>3e6&&!confirm('โมเดลนี้มี '+tris.toLocaleString()+' สามเหลี่ยม (ไฟล์ใหญ่ ใช้เวลาและหน่วยความจำมาก) แนะนำเพิ่มค่า "ลดจุด" หรือลดจำนวนด้าน ทำต่อไหม?'))throw new Error('ยกเลิก');
+  const m=tubeBuild(runs,d/2,N);m.runs=runs.length;m.tris=m.idx.length/3;m.work=c.work;return m
+}
+function stlBlob(m){
+  const nt=m.idx.length/3,buf=new ArrayBuffer(84+nt*50),dv=new DataView(buf),h='CNC G1 tube '+fname;
+  for(let i=0;i<Math.min(80,h.length);i++)dv.setUint8(i,h.charCodeAt(i)&127);
+  dv.setUint32(80,nt,true);let o=84;const P=m.pos,I=m.idx;
+  for(let t=0;t<nt;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3,
+    ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    dv.setFloat32(o,nx,true);dv.setFloat32(o+4,ny,true);dv.setFloat32(o+8,nz,true);
+    for(const q of[a,b,c]){o+=12;dv.setFloat32(o,P[q],true);dv.setFloat32(o+4,P[q+1],true);dv.setFloat32(o+8,P[q+2],true)}
+    o+=12+2}
+  return new Blob([buf],{type:'model/stl'})
+}
+function objBlob(m){
+  const parts=['# CNC G1 tube '+fname+' (mm, Z up)\no '+fname.replace(/\s/g,'_')+'\n'],P=m.pos,I=m.idx;let b=[];
+  for(let i=0;i<P.length;i+=3){b.push('v '+P[i].toFixed(4)+' '+P[i+1].toFixed(4)+' '+P[i+2].toFixed(4));if(b.length>=20000){parts.push(b.join('\n')+'\n');b=[]}}
+  for(let i=0;i<I.length;i+=3){b.push('f '+(I[i]+1)+' '+(I[i+1]+1)+' '+(I[i+2]+1));if(b.length>=20000){parts.push(b.join('\n')+'\n');b=[]}}
+  parts.push(b.join('\n')+'\n');return new Blob(parts,{type:'model/obj'})
+}
+function glbBlob(m){
+  const V=m.pos.length/3,sc=.001,P=new Float32Array(V*3),Nn=new Float32Array(V*3),mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];
+  for(let i=0;i<V;i++){const o=i*3,x=m.pos[o]*sc,y=m.pos[o+2]*sc,z=-m.pos[o+1]*sc;P[o]=x;P[o+1]=y;P[o+2]=z;
+    Nn[o]=m.nor[o];Nn[o+1]=m.nor[o+2];Nn[o+2]=-m.nor[o+1];
+    if(x<mn[0])mn[0]=x;if(y<mn[1])mn[1]=y;if(z<mn[2])mn[2]=z;if(x>mx[0])mx[0]=x;if(y>mx[1])mx[1]=y;if(z>mx[2])mx[2]=z}
+  const bl=V*12,il=m.idx.byteLength,tot=bl*2+il,
+    js=JSON.stringify({asset:{version:'2.0',generator:'CNC Serial Controller'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,name:fname}],
+      meshes:[{name:'G1 tube',primitives:[{attributes:{POSITION:0,NORMAL:1},indices:2,material:0,mode:4}]}],
+      materials:[{name:'tube',pbrMetallicRoughness:{baseColorFactor:[.15,.5,1,1],metallicFactor:.2,roughnessFactor:.55},doubleSided:true}],
+      accessors:[{bufferView:0,componentType:5126,count:V,type:'VEC3',min:mn,max:mx},{bufferView:1,componentType:5126,count:V,type:'VEC3'},{bufferView:2,componentType:5125,count:m.idx.length,type:'SCALAR'}],
+      bufferViews:[{buffer:0,byteOffset:0,byteLength:bl,target:34962},{buffer:0,byteOffset:bl,byteLength:bl,target:34962},{buffer:0,byteOffset:bl*2,byteLength:il,target:34963}],buffers:[{byteLength:tot}]}),
+    jb=new TextEncoder().encode(js),jp=(4-jb.length%4)%4,bp=(4-tot%4)%4,hd=new DataView(new ArrayBuffer(20));
+  const jl2=jb.length+jp,bl2=tot+bp;
+  hd.setUint32(0,0x46546C67,true);hd.setUint32(4,2,true);hd.setUint32(8,12+8+jl2+8+bl2,true);hd.setUint32(12,jl2,true);hd.setUint32(16,0x4E4F534A,true);
+  const bh=new DataView(new ArrayBuffer(8));bh.setUint32(0,bl2,true);bh.setUint32(4,0x004E4942,true);
+  return new Blob([hd,jb,new Uint8Array(jp).fill(32),bh,P,Nn,m.idx,new Uint8Array(bp)],{type:'model/gltf-binary'})
+}
+async function exportRun(fn,suffix){
+  if(!S.length){$('xInfo').textContent='โหลดไฟล์ G-code ก่อน';return}
+  try{$('xInfo').textContent='กำลังสร้างไฟล์…';await new Promise(r=>setTimeout(r,40));
+    const r=fn();$('xInfo').textContent=r.info;await new Promise(r=>setTimeout(r,20));
+    await saveBlob(fname+suffix,r.blob)
+  }catch(e){$('xInfo').textContent=e.message==='ยกเลิก'?'ยกเลิก':'ส่งออกไม่สำเร็จ: '+e.message}
+}
+const tubeInfo=(m,t)=>`${t}: ${m.runs.toLocaleString()} เส้น · ${m.tris.toLocaleString()} สามเหลี่ยม · Ø${$('tubeD').value} มม. · พิกัด${m.work?'ชิ้นงานจริง':'ดิบ'}`;
+$('xDxf0').onclick=()=>exportRun(()=>dxfBlob(true),'_3D_G0+G1.dxf');
+$('xDxf1').onclick=()=>exportRun(()=>dxfBlob(false),'_3D_G1.dxf');
+$('xStl').onclick=()=>exportRun(()=>{const m=tubeMesh();return{blob:stlBlob(m),info:tubeInfo(m,'STL')}},'_tube.stl');
+$('xObj').onclick=()=>exportRun(()=>{const m=tubeMesh();return{blob:objBlob(m),info:tubeInfo(m,'OBJ')}},'_tube.obj');
+$('xGlb').onclick=()=>exportRun(()=>{const m=tubeMesh();return{blob:glbBlob(m),info:tubeInfo(m,'GLB')}},'_tube.glb');
+
+/* ================= camera ================= */
+const cmV=$('cmV'),cmI=$('cmI'),cmBox=$('camBox');let cmHls=null,cmStream=null,cmTimer=0,cmEl=null,cm={z:1,x:0,y:0,r:0,f:0},cmGen=0;
+const cmMsg=t=>{$('cmMsg').innerHTML=t;$('cmMsg').style.display=t?'flex':'none'};
+function cmApply(){if(cmEl)cmEl.style.transform=`translate(${cm.x}px,${cm.y}px) rotate(${cm.r}deg) scale(${cm.f?-cm.z:cm.z},${cm.z})`}
+const cmF=$('cmF');
+function cmShow(el){cmV.style.display=el===cmV?'block':'none';cmI.style.display=el===cmI?'block':'none';cmF.style.display=el===cmF?'block':'none';cmEl=el;[cmV,cmI,cmF].forEach(e=>e.style.transform='');cmApply()}
+function cmSave(){try{localStorage.setItem('cam',JSON.stringify({src:$('cmSrc').value,url:$('cmUrl').value,int:$('cmInt').value,dev:$('cmDev').value}))}catch{}}
+function cmSrcUi(){const v=$('cmSrc').value;$('cmDev').classList.toggle('hide',v!=='cam');$('cmUrl').classList.toggle('hide',v==='cam');$('cmIntL').classList.toggle('hide',v!=='snap');
+  $('cmUrl').placeholder=v==='snap'?'http://192.168.1.50:8080/shot.jpg':v==='video'?'http://192.168.1.50/stream.m3u8 หรือ .mp4':'http://192.168.1.50:8080/video';if(v==='cam')cmDevs()}
+async function cmDevs(){
+  try{if(!navigator.mediaDevices?.enumerateDevices)return;const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),cur=$('cmDev').value;
+    $('cmDev').innerHTML='<option value="">กล้องเริ่มต้น</option>'+d.map((x,i)=>`<option value="${x.deviceId}">${esc(x.label||'กล้อง '+(i+1))}</option>`).join('');$('cmDev').value=cur}catch{}}
+function cmStopAll(){pubLast='';$('cvExt')&&$('cvExt').classList.add('hide');cmGen++;clearInterval(cmTimer);cmTimer=0;if(cmStream){cmStream.getTracks().forEach(t=>t.stop());cmStream=null}
+  if(cmHls){try{cmHls.destroy()}catch{}cmHls=null}
+  cmV.pause();cmV.srcObject=null;cmV.removeAttribute('src');cmV.load();cmI.removeAttribute('src');cmF.removeAttribute('src');cmV.style.display=cmI.style.display=cmF.style.display='none';cmEl=null}
+async function cmGo(){
+  cmStopAll();const g=cmGen,v=$('cmSrc').value,u=$('cmUrl').value.trim();cmSave();
+  try{
+    if(v==='cam'){
+      if(!navigator.mediaDevices?.getUserMedia)throw new Error('เบราว์เซอร์นี้เปิดกล้องในเครื่องไม่ได้ (ต้องเป็น https หรือไฟล์ในเครื่อง)');
+      cmMsg('กำลังเปิดกล้อง…');const dv=$('cmDev').value;
+      cmStream=await navigator.mediaDevices.getUserMedia({video:dv?{deviceId:{exact:dv},width:{ideal:1280}}:{width:{ideal:1280}},audio:false});
+      if(g!==cmGen){cmStream.getTracks().forEach(t=>t.stop());return}
+      cmV.srcObject=cmStream;cmShow(cmV);await cmV.play().catch(()=>{});cmMsg('');cmDevs()}
+    else{
+      if(!u)throw new Error('ใส่ URL กล้องก่อน');cmMsg('กำลังเชื่อมต่อ…');
+      if(v==='mjpeg'){cmI.onload=()=>{if(g===cmGen)cmMsg('')};cmI.onerror=()=>{if(g===cmGen){cmMsg('เปิดสตรีมไม่ได้: ตรวจ URL, รหัสผ่าน, เครือข่าย (กล้องต้องส่งเป็น MJPEG)');}};cmShow(cmI);cmI.src=u}
+      else if(v==='video'&&/\.m3u8/i.test(u)){await cmPlayHls(u,g)}
+      else if(v==='video'){cmV.onerror=()=>{if(g===cmGen)cmMsg('เล่นวิดีโอนี้ไม่ได้ (เบราว์เซอร์รองรับเฉพาะ mp4 / HLS บางรุ่น)')};cmV.onloadeddata=()=>{if(g===cmGen)cmMsg('')};cmV.muted=true;cmShow(cmV);cmV.src=u;cmV.play().catch(()=>{})}
+      else{const sec=Math.max(.2,+$('cmInt').value||1)*1000,tick=()=>{const im=new Image(),q=u+(u.includes('?')?'&':'?')+'t='+Date.now();
+          im.onload=()=>{if(g===cmGen){cmI.src=q;cmMsg('')}};im.onerror=()=>{if(g===cmGen)cmMsg('โหลดภาพนิ่งไม่ได้: ตรวจ URL / เครือข่าย')};im.src=q};
+        cmShow(cmI);tick();cmTimer=setInterval(tick,sec)}
+    }
+    jlog('EVT','เชื่อมต่อกล้อง '+v)
+  }catch(e){cmMsg('เชื่อมต่อกล้องไม่สำเร็จ: '+esc(e.message||String(e)))}
+}
+$('cmSrc').onchange=()=>{cmSrcUi();cmSave()};$('cmGo').onclick=cmGo;$('cmStop').onclick=()=>{cmStopAll();cmMsg('ปิดกล้องแล้ว');jlog('EVT','ปิดกล้อง')};
+['cmUrl','cmInt','cmDev'].forEach(i=>$(i).onchange=cmSave);
+try{const c=JSON.parse(localStorage.getItem('cam'));if(c){$('cmSrc').value=c.src||'cam';$('cmUrl').value=c.url||'';$('cmInt').value=c.int||1;$('cmDev').innerHTML+=c.dev?`<option value="${esc(c.dev)}">กล้องที่ใช้ล่าสุด</option>`:'';$('cmDev').value=c.dev||''}}catch{}
+cmSrcUi();
+const cmMove=(dx,dy)=>()=>{cm.x+=dx;cm.y+=dy;cmApply()};
+$('cvU').onclick=cmMove(0,-30);$('cvD').onclick=cmMove(0,30);$('cvL').onclick=cmMove(-30,0);$('cvR').onclick=cmMove(30,0);
+$('cvC').onclick=()=>{cm={z:1,x:0,y:0,r:0,f:0};cmApply()};
+$('cvZi').onclick=()=>{cm.z=Math.min(8,cm.z*1.25);cmApply()};$('cvZo').onclick=()=>{cm.z=Math.max(.5,cm.z/1.25);cmApply()};
+$('cvRot').onclick=()=>{cm.r=(cm.r+90)%360;cmApply()};$('cvFl').onclick=()=>{cm.f^=1;cmApply()};
+$('cvBig').onclick=()=>cmBox.classList.toggle('big');
+$('cvFs').onclick=()=>{try{cmBox.requestFullscreen?cmBox.requestFullscreen():cmBox.classList.toggle('big')}catch{cmBox.classList.toggle('big')}};
+$('cvSnap').onclick=()=>{
+  if(!cmEl){$('cmInfo').textContent='ยังไม่ได้เชื่อมต่อกล้อง';return}
+  try{const c=document.createElement('canvas'),w=cmEl.videoWidth||cmEl.naturalWidth,h=cmEl.videoHeight||cmEl.naturalHeight;if(!w)throw new Error('ยังไม่มีภาพ');
+    c.width=w;c.height=h;c.getContext('2d').drawImage(cmEl,0,0,w,h);
+    c.toBlob(b=>b?saveBlob(`${fname}_cam_${tsx(Date.now()).replace(/[: ]/g,'-').slice(0,19)}.png`,b,$('cmInfo')):$('cmInfo').textContent='แคปภาพไม่ได้','image/png')
+  }catch(e){$('cmInfo').textContent='แคปภาพไม่ได้ (กล้องต่างโดเมนอาจถูกบล็อก): '+e.message}
+};
+// drag to pan, wheel / pinch to zoom
+const cmPtr=new Map();
+cmBox.onpointerdown=e=>{cmBox.setPointerCapture(e.pointerId);cmPtr.set(e.pointerId,[e.clientX,e.clientY])};
+cmBox.onpointermove=e=>{const p=cmPtr.get(e.pointerId);if(!p)return;
+  if(cmPtr.size===1){cm.x+=e.clientX-p[0];cm.y+=e.clientY-p[1]}
+  else if(cmPtr.size===2){const o=[...cmPtr].find(([id])=>id!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(d0>0)cm.z=Math.max(.5,Math.min(8,cm.z*d1/d0))}
+  p[0]=e.clientX;p[1]=e.clientY;cmApply()};
+cmBox.onpointerup=cmBox.onpointercancel=e=>cmPtr.delete(e.pointerId);
+cmBox.onwheel=e=>{e.preventDefault();cm.z=Math.max(.5,Math.min(8,cm.z*(e.deltaY<0?1.12:.89)));cmApply()};
+cmBox.ondblclick=()=>$('cvC').click();
+// real PTZ through the camera's own HTTP commands
+const PT={U:'pU',D:'pD',L:'pL',R:'pR',Zi:'pZi',Zo:'pZo'};
+try{const c=JSON.parse(localStorage.getItem('camPtz'));if(c)for(const k in c)if($(k))$(k).value=c[k]}catch{}
+['pU','pD','pL','pR','pZi','pZo','pS'].forEach(i=>$(i).onchange=()=>{try{const o={};['pU','pD','pL','pR','pZi','pZo','pS'].forEach(k=>o[k]=$(k).value);localStorage.setItem('camPtz',JSON.stringify(o))}catch{}});
+const ptzSend=u=>{u=(u||'').trim();if(!u)return false;fetch(u,{mode:'no-cors',cache:'no-store'}).catch(()=>{});return true};
+for(const k of['U','D','L','R','Zi','Zo']){const b=$('pt'+k);
+  b.onpointerdown=e=>{if(ptzSend($(PT[k]).value)){b.dataset.dn='1';jlog('EVT','PTZ '+k)}else $('cmInfo').textContent='ยังไม่ได้ใส่คำสั่ง URL ของปุ่มนี้'};
+  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>{if($('pS').value.trim()&&b.dataset.dn==='1')ptzSend($('pS').value);b.dataset.dn=''};
+}
+$('ptS').onclick=()=>ptzSend($('pS').value);
+
+/* ================= public cameras ================= */
+const loadHls=()=>window.Hls?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';e.onload=ok;e.onerror=()=>no(new Error('โหลดตัวเล่น HLS ไม่ได้ (ต้องต่ออินเทอร์เน็ต)'));document.head.appendChild(e)});
+async function cmPlayHls(u,g){
+  cmV.muted=true;cmShow(cmV);
+  cmV.onerror=()=>{if(g===cmGen)cmMsg('เล่นสตรีมนี้ไม่ได้ (ลิงก์หมดอายุ/ถูกบล็อก CORS/ไม่ใช่ HLS)')};cmV.onloadeddata=()=>{if(g===cmGen)cmMsg('')};
+  if(cmV.canPlayType('application/vnd.apple.mpegurl')){cmV.src=u;cmV.play().catch(()=>{});return}
+  await loadHls();if(g!==cmGen)return;
+  if(!Hls.isSupported())throw new Error('เบราว์เซอร์นี้เล่น HLS ไม่ได้');
+  cmHls=new Hls();cmHls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal&&g===cmGen)cmMsg('สตรีมมีปัญหา: '+esc(d.details||'')+' (ถ้าเป็น CORS เบราว์เซอร์จะบล็อก ลองในแอป หรือใช้ตัวกลาง)')});
+  cmHls.loadSource(u);cmHls.attachMedia(cmV);cmV.play().catch(()=>{})
+}
+const openExt=u=>{if(!/^https?:\/\//.test(u))return;if(window.Android&&Android.openUrl)Android.openUrl(u);else window.open(u,'_blank','noopener')};
+let pubLast='';
+async function cmOpen(kind,u,label){
+  cmStopAll();const g=cmGen;cmMsg('กำลังเปิด '+esc(label||'')+' …');$('cmInfo').textContent=label||'';
+  try{
+    if(kind==='hls')await cmPlayHls(u,g);
+    else if(kind==='video'){cmV.muted=true;cmV.onerror=()=>{if(g===cmGen)cmMsg('เล่นวิดีโอนี้ไม่ได้')};cmV.onloadeddata=()=>{if(g===cmGen)cmMsg('')};cmShow(cmV);cmV.src=u;cmV.play().catch(()=>{})}
+    else if(kind==='embed'){pubLast=u.link||'';$('cvExt').classList.toggle('hide',!pubLast);cmF.onload=()=>{if(g===cmGen)cmMsg('')};cmShow(cmF);cmF.src=u.src;setTimeout(()=>{if(g===cmGen)cmMsg('')},3500)}
+    else if(kind==='image'){cmI.onload=()=>{if(g===cmGen)cmMsg('')};cmI.onerror=()=>{if(g===cmGen)cmMsg('โหลดภาพไม่ได้')};cmShow(cmI);cmI.src=u}
+    jlog('EVT','เปิดกล้องสาธารณะ: '+(label||u))
+  }catch(e){cmMsg('เปิดไม่ได้: '+esc(e.message||String(e)))}
+}
+function ytParse(t){
+  t=(t||'').trim();let m;
+  if(/^UC[\w-]{22}$/.test(t))return{ch:t};
+  if((m=t.match(/youtube\.com\/channel\/(UC[\w-]{22})/)))return{ch:m[1]};
+  if((m=t.match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/)))return{id:m[1]};
+  if(/^[\w-]{11}$/.test(t))return{id:t};
+  return null
+}
+function ytOpen(t,label){
+  const y=ytParse(t);
+  if(!y){$('cmInfo').textContent='อ่านลิงก์ไม่ออก: ใช้ลิงก์วิดีโอ/ไลฟ์ (watch?v=, youtu.be/, /live/) หรือรหัสช่อง UC… (ลิงก์แบบ @ชื่อช่อง ใช้ไม่ได้)';return}
+  const q='autoplay=1&mute=1&playsinline=1&rel=0',src=y.ch?`https://www.youtube.com/embed/live_stream?channel=${y.ch}&${q}`:`https://www.youtube.com/embed/${y.id}?${q}`,
+    link=y.ch?`https://www.youtube.com/channel/${y.ch}/live`:`https://www.youtube.com/watch?v=${y.id}`;
+  cmOpen('embed',{src,link},label||'YouTube Live')
+}
+const PUB=[
+  ['ทดสอบสตรีม HLS (Big Buck Bunny ไม่ใช่กล้องจริง — ใช้เช็กระบบ)','hls','https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'],
+  ['ทดสอบวิดีโอ mp4 (ไม่ใช่กล้องจริง — ใช้เช็กระบบ)','video','https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'],
+  ['explore.org — กล้องสัตว์/ธรรมชาติสด (YouTube)','yt','UC-zurjw5Z2hYYtBR1cO4FHA'],
+  ['NASA — ถ่ายทอดสด (YouTube)','yt','UCLA_DiR1FfKNvjuUpBHmylQ']];
+$('pubSel').innerHTML=PUB.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+$('pubGo').onclick=()=>{const p=PUB[+$('pubSel').value];if(p[1]==='yt')ytOpen(p[2],p[0]);else cmOpen(p[1],p[2],p[0])};
+$('pubYtGo').onclick=()=>ytOpen($('pubYt').value);
+$('pubYt').onkeydown=e=>{if(e.key==='Enter')$('pubYtGo').click()};
+$('pubSearch').onclick=()=>{const q=$('pubQ').value.trim()||'world';openExt('https://www.youtube.com/results?search_query='+encodeURIComponent(q+' live cam')+'&sp=EgJAAQ%253D%253D')};
+$('pubSites').onclick=()=>openExt('https://worldcams.tv/');
+// Windy Webcams (free API key): browse cameras by country
+let wnOff=0;
+try{$('wnKey').value=localStorage.getItem('wnKey')||'';$('wnCty').value=localStorage.getItem('wnCty')||'TH'}catch{}
+async function wnSearch(off){
+  const key=$('wnKey').value.trim(),box=$('wnList');
+  if(!key){$('cmInfo').textContent='ใส่ API key ก่อน (สมัครฟีที่ api.windy.com/keys ใช้เวลาไม่กี่นาที)';return}
+  try{localStorage.setItem('wnKey',key);localStorage.setItem('wnCty',$('wnCty').value)}catch{}
+  wnOff=Math.max(0,off);box.innerHTML='<span style="color:var(--mut);font-size:13px">กำลังค้นหา…</span>';
+  try{
+    const r=await fetch(`https://api.windy.com/webcams/api/v3/webcams?lang=en&limit=18&offset=${wnOff}&countries=${$('wnCty').value}&include=images,location,player`,{headers:{'x-windy-api-key':key}});
+    if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401||r.status===403?' (key ไม่ถูกต้อง/ยังไม่เปิดใช้งาน)':''));
+    const j=await r.json(),L=j.webcams||[];
+    box.innerHTML='';
+    L.forEach(w=>{const th=w.images?.current?.thumbnail||w.images?.current?.preview||'',loc=w.location||{},el=document.createElement('button');
+      el.style.cssText='padding:0;min-height:0;text-align:left;overflow:hidden';
+      el.innerHTML=(th?`<img src="${esc(th)}" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block">`:'')+`<div style="padding:4px 6px;font-size:12px">${esc(w.title||'')}<br><span style="color:var(--mut)">${esc([loc.city,loc.country].filter(Boolean).join(', '))}</span></div>`;
+      el.onclick=()=>wnPlay(w);box.appendChild(el)});
+    if(!L.length)box.innerHTML='<span style="color:var(--mut);font-size:13px">ไม่พบกล้องในประเทศนี้</span>';
+    $('wnPg').classList.toggle('hide',!L.length&&!wnOff);$('wnCnt').textContent=(j.total!=null?`ทั้งหมด ${j.total} กล้อง · `:'')+`แสดงตั้งแต่ ${wnOff+1}`
+  }catch(e){box.innerHTML='';$('cmInfo').textContent='ค้นหา Windy ไม่สำเร็จ: '+e.message+' (ตรวจ key / การเชื่อมต่อ / เบราว์เซอร์อาจบล็อก CORS)'}
+}
+function wnPlay(w){
+  const pl=w.player||{},pick=o=>typeof o==='string'?o:o&&(o.embed||o.link||o.url),u=pick(pl.live)||pick(pl.day),label=(w.title||'Windy')+' — '+[w.location?.city,w.location?.country].filter(Boolean).join(', ');
+  if(u)cmOpen('embed',{src:u,link:u},label);
+  else if(w.images?.current?.preview)cmOpen('image',w.images.current.preview,label+' (ภาพนิ่งล่าสุด)');
+  else $('cmInfo').textContent='กล้องนี้ไม่มีตัวเล่นให้ฝัง'
+}
+$('wnGo').onclick=()=>wnSearch(0);$('wnPrev').onclick=()=>wnSearch(wnOff-18);$('wnNext').onclick=()=>wnSearch(wnOff+18);
+$('cvExt').onclick=()=>{if(pubLast)openExt(pubLast)};
+
+/* ================= filament, temperature presets, diode laser ================= */
+document.querySelectorAll('#preM [data-h]').forEach(b=>b.onclick=()=>{
+  if(fw!=='marlin')return;const h=+b.dataset.h,t=+b.dataset.b;cmd('M104 S'+h);cmd('M140 S'+t);$('tHs').value=h;$('tBs').value=t;jlog('EVT',`ตั้งอุณหภูมิ ${b.textContent}`)});
+function filMove(sign,len){
+  if(fw!=='marlin'){$('fNote').textContent='ใช้ได้กับเครื่อง Marlin ที่เชื่อมต่ออยู่';return}
+  if(run){$('fNote').textContent='กำลังรันงาน: ดัน/ถอยเส้นด้วยมือไม่ได้';return}
+  len=+len;const spd=Math.max(20,+$('fSpd').value||300);if(!(len>0)){$('fNote').textContent='ใส่ความยาวก่อน';return}
+  if(tmp.t!=null&&tmp.t<170){$('fNote').textContent=`หัวยังไม่ร้อนพอ (${tmp.t.toFixed(0)}°C) ตั้งอุณหภูมิก่อน รอให้ถึง ≥170°C`;return}
+  if(tmp.t==null){$('fNote').textContent='ยังไม่ได้อ่านอุณหภูมิหัว รอสักครู่หรือส่ง M105 ก่อน';return}
+  $('fNote').textContent=(sign>0?'ดันเส้น ':'ถอยเส้น ')+len+' มม.';
+  cmd('M83');cmd(`G1 E${sign>0?'':'-'}${len} F${spd}`);cmd('M82');jlog('EVT',`${sign>0?'ดัน':'ถอย'}เส้น ${len} มม. @${spd}`)
+}
+$('fExt').onclick=()=>filMove(1,$('fLen').value);$('fRet').onclick=()=>filMove(-1,$('fLen').value);
+$('fL5').onclick=()=>filMove(1,5);$('fL50').onclick=()=>filMove(1,50);$('fU100').onclick=()=>filMove(-1,100);
+const lasS=()=>{const W=+$('lW').value||0,M=+$('lWmax').value||1,Sx=+$('lSmax').value||1000;return{W,M,Sx,pct:Math.min(100,W/M*100),S:Math.round(Math.min(1,W/M)*Sx)}};
+function lasCalc(){const l=lasS();$('lCalc').textContent=l.W>l.M?'เกินกำลังเลเซอร์!':`≈ ${l.pct.toFixed(0)}% → S${l.S}`;$('lCalc').style.color=l.W>l.M?'var(--bad)':''}
+['lW','lWmax','lSmax'].forEach(i=>$(i).oninput=lasCalc);lasCalc();
+let lasTm=0;
+$('lRd').onclick=()=>{if(fw==='grbl')cmd('$30');else $('lCalc').textContent='อ่านอัตโนมัติได้เฉพาะ GRBL/FluidNC'};
+$('lOn').onclick=()=>{
+  if(!connected||!fw)return;const l=lasS();
+  if(!(l.W>0)||l.W>l.M){alert('ใส่กำลังให้ถูกต้อง (มากกว่า 0 และไม่เกินกำลังเลเซอร์)');return}
+  if(run){alert('กำลังรันงาน: เปิดเลเซอร์ด้วยมือไม่ได้');return}
+  const t=+$('lT').value||0;
+  if(!confirm(`เปิดเลเซอร์ ${l.W} W (${l.pct.toFixed(0)}% = S${l.S})${t?' นาน '+t+' วินาที':' ค้างจนกดปิด'}?\nสวมแว่นตา และตรวจว่าไม่มีคนหรือวัสดุไวไฟใต้หัวเลเซอร์แล้วใช่ไหม`))return;
+  clearTimeout(lasTm);cmd(`M3 S${l.S}`);jlog('EVT',`เปิดเลเซอร์ ${l.W}W S${l.S}`+(t?` ${t}s`:''));
+  if(t)lasTm=setTimeout(()=>{cmd('M5');jlog('EVT','ปิดเลเซอร์ (ครบเวลา)')},t*1000)
+};
+$('lOff').onclick=()=>{clearTimeout(lasTm);if(connected){cmd('M5');cmd('S0')}jlog('EVT','ปิดเลเซอร์ (M5)')};
+</script>
+
+<div id="artBar" class="card hide" style="border:2px solid var(--ac)">
+  <h2 style="margin-top:0">โหมดพรีวิว G-code บนเว็บ</h2>
+  <p style="margin:4px 0 10px">เปิดไฟล์ .nc / .tap / .gcode เพื่อดูเส้นทางและจำลองการเดินดอกได้เลย แต่หน้านี้<b>ต่อเครื่องจริงไม่ได้</b> เพราะเบราว์เซอร์ไม่อนุญาตให้หน้าเว็บที่ฝังอยู่ใช้พอร์ต USB ถ้าจะต่อเครื่อง ให้ดาวน์โหลดไฟล์ HTML ไปเปิดด้วย Chrome หรือ Edge บนคอม</p>
+  <div class="row">
+    <button id="artDl" class="pri">⬇ ดาวน์โหลดไปใช้ต่อเครื่องบนคอม</button>
+    <span id="artMsg" style="align-self:center;color:var(--mut)"></span>
+  </div>
+</div>
+<script>
+{
+const inArt=!!(window.claude&&typeof window.claude.use==='function')||/claudeusercontent\.com$|claude\.ai$/.test(location.hostname);
+if(inArt){
+  const bar=document.getElementById('artBar'),msg=document.getElementById('artMsg');
+  const anchor=document.querySelector('.card');anchor.parentNode.insertBefore(bar,anchor);bar.classList.remove('hide');
+  const sup=document.getElementById('sup');if(sup)sup.classList.add('hide');
+  for(const id of ['bc','addPort']){const b=document.getElementById(id);if(b){b.disabled=true;b.title='ต่อเครื่องได้เฉพาะไฟล์ที่ดาวน์โหลดไปเปิดบนคอม'}}
+  const say=t=>{msg.textContent=t};
+  document.getElementById('artDl').onclick=async()=>{
+    try{
+      const dl=await window.claude.use('downloads');
+      if(!dl){say('หน้านี้ดาวน์โหลดไม่ได้ ลองเปิดลิงก์ในเบราว์เซอร์บนคอม');return}
+      const b=window.STANDALONE_B64;const txt=new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0)));
+      await dl.save({filename:'cnc-serial.html',data:txt});say('บันทึกแล้ว เปิดไฟล์ cnc-serial.html ด้วย Chrome หรือ Edge');
+    }catch(e){const c=e&&e.code;say(c==='declined'?'ยกเลิกการดาวน์โหลด':c==='host_unavailable'?'แอปนี้บันทึกไฟล์ไม่ได้ เปิดลิงก์ในเบราว์เซอร์บนคอมแทน':c==='rate_limited'?'รอสักครู่แล้วลองใหม่':'ดาวน์โหลดไม่สำเร็จ ลองใหม่อีกครั้ง')}
+  };
+}
+}
+</script>
+</body>
+</html>
